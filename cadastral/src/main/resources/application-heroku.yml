@@ -57,4 +57,4 @@ ead:
     jwtExpirationMs: 14400000
 
 app:
-  uploads-dir: C:/Users/Samuel Modesto/OneDrive/Documentos/Projetos/TCC/imovato/backend/cadastral/uploads/
+  uploads-dir: ${UPLOADS_DIR:/data/uploads/}

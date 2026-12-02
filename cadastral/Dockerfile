@@ -22,10 +22,12 @@ WORKDIR /app
 # Copia o JAR final
 COPY --from=build /app/target/*.jar app.jar
 
-# Heroku usa PORT, mas exponho 8080 por consistência
+# Heroku/ECS fornecem PORT; padrão 8080 quando ausente
 EXPOSE 8080
 
-# Importante: garantir que a aplicação leia PORT corretamente
-ENV SERVER_PORT=${PORT}
+# Usuário não-root (uid/gid 1000, igual ao access point do EFS)
+# (a imagem base já tem um usuário com uid/gid 1000, então usamos os ids direto)
+RUN mkdir -p /data/uploads && chown 1000:1000 /data/uploads
+USER 1000:1000
 
-CMD ["sh", "-c", "java -Dserver.port=$PORT -jar app.jar"]
+CMD ["sh", "-c", "java -Dserver.port=${PORT:-8080} -jar app.jar"]

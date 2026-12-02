@@ -1,0 +1,99 @@
+# Ambiente local completo: docker compose up -d --build
+#   cadastral    -> http://localhost:5757
+#   transacional -> http://localhost:5858
+#   RabbitMQ UI  -> http://localhost:15672
+#   Postgres     -> localhost:5432 | Mongo -> localhost:27017
+services:
+  mongo:
+    image: mongo:7
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: transacional
+      POSTGRES_USER: imovato
+      POSTGRES_PASSWORD: imovato
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U imovato -d transacional"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: imovato
+      RABBITMQ_DEFAULT_PASS: imovato
+    ports:
+      - "5672:5672"   # AMQP
+      - "15672:15672" # painel de administração
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+
+  cadastral:
+    build: ./cadastral
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      MONGODB_URI: mongodb://mongo:27017/cadastral
+      RABBIT_HOST: rabbitmq
+      RABBIT_USER: imovato
+      RABBIT_PASSWORD: imovato
+      JWT_SECRET: segredo-local-de-desenvolvimento-com-mais-de-32-caracteres-imovato
+      UPLOADS_DIR: /data/uploads/
+      # Upload de imagens usa Cloudinary. O valor abaixo é só um placeholder para a
+      # aplicação subir; para enviar imagens de verdade troque por
+      # cloudinary://<api_key>:<api_secret>@<cloud_name>
+      CLOUDINARY_URL: cloudinary://local:local@local
+    volumes:
+      - uploads-data:/data/uploads
+    ports:
+      - "5757:8080"
+    depends_on:
+      mongo:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  transacional:
+    build: ./transacional
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      DB_URL: jdbc:postgresql://postgres:5432/transacional
+      DB_USER: imovato
+      DB_PASSWORD: imovato
+      RABBIT_HOST: rabbitmq
+      RABBIT_USER: imovato
+      RABBIT_PASSWORD: imovato
+      # mesmo segredo do cadastral: os tokens JWT são validados por ambos
+      JWT_SECRET: segredo-local-de-desenvolvimento-com-mais-de-32-caracteres-imovato
+      CADASTRAL_URL: http://cadastral:8080
+    ports:
+      - "5858:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      cadastral:
+        condition: service_started
+
+volumes:
+  mongo-data:
+  postgres-data:
+  uploads-data:
