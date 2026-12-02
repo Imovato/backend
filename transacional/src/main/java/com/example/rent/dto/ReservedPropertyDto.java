@@ -10,6 +10,6 @@ public record ReservedPropertyDto(
         StatusReservation statusReservation,
         LocalDate initialDate,
         LocalDate endDate,
-        AccommodationDetailsDto accommodationDetails
+        AccommodationResponseDto accommodationDetails
 ) {
 }

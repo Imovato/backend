@@ -38,3 +38,10 @@ build/
 mvnw.cmd
 mvnw
 rent.iml
+
+### contrato ###
+tools/contrato/resultado-transacional.json
+
+### migracao-mongo ###
+tools/migracao-mongo/target/
+tools/migracao-mongo/relatorio*.json

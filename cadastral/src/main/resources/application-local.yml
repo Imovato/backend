@@ -1,0 +1,63 @@
+# Profile para rodar localmente (docker compose ou IDE com Mongo/RabbitMQ locais).
+# Todos os valores podem ser sobrescritos por variáveis de ambiente.
+server:
+  port: ${PORT:8080}
+
+spring:
+  application:
+    name: cadastral
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+
+  cloud:
+    config:
+      enabled: false
+      import-check:
+        enabled: false
+
+  config:
+    import: "optional:configserver:"
+
+  data:
+    mongodb:
+      uri: ${MONGODB_URI:mongodb://localhost:27017/cadastral}
+      auto-index-creation: true
+
+  rabbitmq:
+    host: ${RABBIT_HOST:localhost}
+    port: ${RABBIT_PORT:5672}
+    username: ${RABBIT_USER:imovato}
+    password: ${RABBIT_PASSWORD:imovato}
+
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+      - org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration
+
+  jmx:
+    enabled: false
+
+crud:
+  rabbitmq:
+    exchanges:
+      exchangeAccommodations: crud.fanout.register-accommodations
+      exchangeUsers: crud.fanout.register-users
+    queues:
+      accommodationQueue: crud.register-accommodations.queue
+      accommodationStatusQueue: crud.update-accommodations.queue
+
+eureka:
+  client:
+    enabled: false
+    register-with-eureka: false
+    fetch-registry: false
+
+ead:
+  auth:
+    jwtSecret: ${JWT_SECRET:segredo-local-de-desenvolvimento-com-mais-de-32-caracteres-imovato}
+    jwtExpirationMs: 14400000
+
+app:
+  uploads-dir: ${UPLOADS_DIR:./uploads/}

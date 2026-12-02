@@ -15,6 +15,7 @@ import com.example.rent.utils.ConverterResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -35,6 +36,7 @@ public class RentServiceImpl implements RentService {
     private final ConverterResponse converterResponse;
 
     @Override
+    @Transactional
     public RentResponse processCheckin(Long idReservation) {
         var booking = findBooking(idReservation);
         checkBookingPayment(booking);
@@ -76,7 +78,7 @@ public class RentServiceImpl implements RentService {
                 .accommodation(accommodation)
                 .numUsers(reservation.getGuests().size())
                 .reservation(reservation)
-                .price(accommodation.getPrice())
+                .price(accommodation.getPrice() != null ? accommodation.getPrice().doubleValue() : null)
                 .startDateRent(reservation.getInitialDate())
                 .endDateRent(reservation.getEndDate())
                 .build();

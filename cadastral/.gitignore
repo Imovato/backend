@@ -50,3 +50,5 @@ HELP.md
         ### Sistema operacional ###
         Thumbs.db
         .DS_Store
+# uploads locais (ficam no volume do docker)
+uploads/

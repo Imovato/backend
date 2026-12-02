@@ -1,32 +1,27 @@
 package com.example.rent.scheduler;
 
-import com.example.rent.entities.Booking;
-import com.example.rent.enums.StatusReservation;
-import com.example.rent.repository.BookingRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.example.rent.service.BookingService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.log4j.Log4j2;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import java.time.LocalDateTime;
-import java.util.List;
-
+@Log4j2
 @Component
+@RequiredArgsConstructor
+@ConditionalOnProperty(name = "reserva.cancelamento.habilitado", havingValue = "true", matchIfMissing = true)
 public class CancelamentoReservaScheduler {
 
-    @Autowired
-    private BookingRepository repository;
+    private final BookingService bookingService;
 
-    @Scheduled
+    @Scheduled(
+            fixedDelayString = "${reserva.cancelamento.intervalo-ms:60000}",
+            initialDelayString = "${reserva.cancelamento.atraso-inicial-ms:60000}")
     public void cancelarReservasExpiradasPorFaltaDePagamentoNoPeriodo() {
-
-        LocalDateTime now = LocalDateTime.now();
-        List<Booking> expires = repository.findByStatusReservationAndExpiresDateBefore(StatusReservation.WAITING_PAYMENT, now);
-
-        for (Booking reservation : expires) {
-            reservation.setStatusReservation(StatusReservation.CANCELED);
-            repository.save(reservation);
-
-            System.out.println("Reserva " + reservation.getId() + " foi cancelada por expiração.");
+        int canceladas = bookingService.cancelExpiredBookings();
+        if (canceladas > 0) {
+            log.info("{} reservas canceladas por falta de pagamento", canceladas);
         }
     }
 }

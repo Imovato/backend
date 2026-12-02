@@ -1,7 +1,11 @@
 spring:
   application:
     name: transacional
-
-external:
-  accommodation:
-    base-url: https://cadastral-imovato-35ca7e6548df.herokuapp.com
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    baseline-version: 1

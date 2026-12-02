@@ -15,6 +15,8 @@ public interface BookingService {
     Booking getBookingById(Long id) throws Exception;
     Booking cancelBooking(Long id) throws Exception;
 
+    int cancelExpiredBookings();
+
     Booking updateBooking(Booking request) throws Exception;
 
     BookingDto payBooking(Long bookingId, String userId) throws Exception;

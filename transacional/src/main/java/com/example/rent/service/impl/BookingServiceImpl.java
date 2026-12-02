@@ -1,12 +1,10 @@
 package com.example.rent.service.impl;
 
-import com.example.rent.client.AccommodationClient;
 import com.example.rent.config.security.SecurityUtil;
 import com.example.rent.dto.BookingDto;
 import com.example.rent.dto.ReservedPropertyDto;
 import com.example.rent.dto.BookingInviteRequestDto;
 import com.example.rent.dto.BookingInviteResponseDto;
-import com.example.rent.dto.AccommodationDetailsDto;
 import com.example.rent.dto.InvitePendingResponseDto;
 import com.example.rent.dto.InviteRespondRequestDto;
 import com.example.rent.dto.InviteRespondResponseDto;
@@ -18,10 +16,13 @@ import com.example.rent.entities.BookingInvite;
 import com.example.rent.enums.StatusAccommodation;
 import com.example.rent.enums.StatusReservation;
 import com.example.rent.enums.InviteStatus;
+import com.example.rent.exceptions.AccommodationUnavailableException;
 import com.example.rent.exceptions.BusinessException;
+import com.example.rent.exceptions.ResourceNotFoundException;
 import com.example.rent.exceptions.InviteBadRequestException;
 import com.example.rent.exceptions.InviteNotFoundException;
 import com.example.rent.exceptions.InviteConflictException;
+import com.example.rent.mapper.AccommodationMapper;
 import com.example.rent.mapper.BookingMapper;
 import com.example.rent.repository.AccommodationRepository;
 import com.example.rent.repository.BookingRepository;
@@ -31,7 +32,6 @@ import com.example.rent.repository.GuestBookingRepository;
 import com.example.rent.service.BookingService;
 import com.example.rent.service.UserService;
 import com.example.rent.service.InviteService;
-import com.example.rent.sender.AccommodationStatusSender;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -73,10 +73,7 @@ public class BookingServiceImpl implements BookingService {
     private final UserService userService;
 
     @Autowired
-    AccommodationClient accommodationClient;
-
-    @Autowired
-    AccommodationStatusSender accommodationStatusSender;
+    AccommodationMapper accommodationMapper;
 
     @Autowired
     BookingInviteRepository bookingInviteRepository;
@@ -85,6 +82,7 @@ public class BookingServiceImpl implements BookingService {
     GuestBookingRepository guestBookingRepository;
 
     @Override
+    @Transactional
     public Booking createBooking(BookingDto request) {
         validateRentalTime(request);
         var accommodation = findAccommodation(request);
@@ -95,13 +93,7 @@ public class BookingServiceImpl implements BookingService {
         var guestsBooking = buildGuestsForBooking(guests);
         var booking = buildBooking(accommodation, request, guestsBooking);
 
-        Booking savedBooking = bookingRepository.save(booking);
-        accommodationStatusSender.sendStatusUpdate(
-                savedBooking.getAccommodation().getId(),
-                StatusAccommodation.UNAVAILABLE
-        );
-
-        return savedBooking;
+        return bookingRepository.save(booking);
     }
 
     protected void validateRentalTime(BookingDto request) {
@@ -113,24 +105,13 @@ public class BookingServiceImpl implements BookingService {
     }
 
     protected Accommodation findAccommodation(BookingDto request) {
-        Accommodation accommodation = accommodationRepository.findById(request.accommodationId())
-                .orElseThrow(() -> new RuntimeException(ACCOMMODATION_NOT_FOUND));
-
-        if (accommodation.getGuestCapacity() <= 0) {
-            var details = accommodationClient.getAccommodationById(accommodation.getId());
-            if (details != null && details.maxOccupancy() != null && details.maxOccupancy() > 0) {
-                accommodation.setGuestCapacity(details.maxOccupancy());
-                accommodationRepository.save(accommodation);
-            }
-        }
-
-        return accommodation;
+        return accommodationRepository.findByIdForUpdate(request.accommodationId())
+                .orElseThrow(() -> new ResourceNotFoundException(ACCOMMODATION_NOT_FOUND));
     }
 
     protected void verifyAccommodationStats(Accommodation accommodation) {
-        if (accommodation.getStatus().equals(StatusAccommodation.BOOKING)
-                || accommodation.getStatus().equals(StatusAccommodation.RENTED)) {
-            throw new RuntimeException(ACCOMMODATION_NOT_AVAILABLE);
+        if (accommodation.getStatus() != StatusAccommodation.AVAILABLE) {
+            throw new AccommodationUnavailableException(ACCOMMODATION_NOT_AVAILABLE);
         }
     }
 
@@ -153,7 +134,7 @@ public class BookingServiceImpl implements BookingService {
 
     protected List<User> findGuests(BookingDto request) {
         return request.guestIds().stream().map(id -> userRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException(USER_NOT_FOUND))).toList();
+                .orElseThrow(() -> new ResourceNotFoundException(USER_NOT_FOUND))).toList();
     }
 
     protected List<GuestBooking> buildGuestsForBooking(List<User> guests) {
@@ -178,15 +159,39 @@ public class BookingServiceImpl implements BookingService {
     }
 
     @Override
+    @Transactional
     public Booking cancelBooking(Long id) throws Exception {
         Booking booking = getBookingById(id);
+        cancelAndRelease(booking);
+        return booking;
+    }
+
+    @Override
+    @Transactional
+    public int cancelExpiredBookings() {
+        List<Booking> expired = bookingRepository
+                .findByStatusReservationAndExpiresDateBefore(StatusReservation.WAITING_PAYMENT, LocalDateTime.now());
+        expired.forEach(this::cancelAndRelease);
+        return expired.size();
+    }
+
+    private void cancelAndRelease(Booking booking) {
+        if (booking.getStatusReservation() == StatusReservation.CANCELED) {
+            return;
+        }
         booking.setStatusReservation(StatusReservation.CANCELED);
-        Booking savedBooking = bookingRepository.save(booking);
-        accommodationStatusSender.sendStatusUpdate(
-                savedBooking.getAccommodation().getId(),
-                StatusAccommodation.AVAILABLE
-        );
-        return savedBooking;
+        bookingRepository.save(booking);
+        releaseAccommodation(booking.getAccommodation().getId());
+    }
+
+    private void releaseAccommodation(String accommodationId) {
+        accommodationRepository.findByIdForUpdate(accommodationId)
+                .filter(accommodation -> accommodation.getStatus() == StatusAccommodation.BOOKING
+                        || accommodation.getStatus() == StatusAccommodation.RENTED)
+                .ifPresent(accommodation -> {
+                    accommodation.setStatus(StatusAccommodation.AVAILABLE);
+                    accommodationRepository.save(accommodation);
+                });
     }
 
     @Override
@@ -270,22 +275,22 @@ public class BookingServiceImpl implements BookingService {
                 .stream()
                 .map(booking -> BookingMapper.toReservedPropertyDto(
                         booking,
-                        accommodationClient.getAccommodationById(booking.getAccommodation().getId())
+                        accommodationMapper.toResponse(booking.getAccommodation())
                 ))
                 .toList();
     }
 
     @Override
+    @Transactional
     public BookingInviteResponseDto createBookingInvite(Long bookingId, BookingInviteRequestDto request) throws Exception {
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new InviteNotFoundException("Reserva não encontrada"));
 
-        AccommodationDetailsDto details = accommodationClient.getAccommodationById(booking.getAccommodation().getId());
-        if (!isColiving(details)) {
+        if (!isColiving(booking.getAccommodation())) {
             throw new InviteBadRequestException("Reservas compartilhadas só são permitidas em imóveis do tipo coliving");
         }
 
-        int capacity = resolveCapacity(booking.getAccommodation(), details);
+        int capacity = booking.getAccommodation().getGuestCapacity();
         int currentGuests = booking.getGuests() == null ? 0 : booking.getGuests().size();
         boolean alreadyInBooking = booking.getGuests() != null
                 && booking.getGuests().stream().anyMatch(guest -> guest.getGuest().getId().equals(request.guestId()));
@@ -331,32 +336,15 @@ public class BookingServiceImpl implements BookingService {
         );
     }
 
-    private boolean isColiving(AccommodationDetailsDto details) {
-        if (details == null) {
-            return false;
-        }
-        if (Boolean.TRUE.equals(details.isSharedHosting())) {
-            return true;
-        }
-        return details.accommodationType() != null
-                && details.accommodationType().equalsIgnoreCase("COLIVING");
-    }
-
-    private int resolveCapacity(Accommodation accommodation, AccommodationDetailsDto details) {
-        if (details != null && details.maxOccupancy() != null && details.maxOccupancy() > 0) {
-            return details.maxOccupancy();
-        }
-        if (accommodation != null && accommodation.getGuestCapacity() > 0) {
-            return accommodation.getGuestCapacity();
-        }
-        return 0;
+    private boolean isColiving(Accommodation accommodation) {
+        return accommodation != null && accommodation.isSharedHosting();
     }
 
     private BigDecimal calculateShareAmount(Accommodation accommodation, int totalGuests) {
         if (accommodation == null || accommodation.getPrice() == null || totalGuests <= 0) {
             return BigDecimal.ZERO;
         }
-        return BigDecimal.valueOf(accommodation.getPrice())
+        return accommodation.getPrice()
                 .divide(BigDecimal.valueOf(totalGuests), 2, RoundingMode.HALF_UP);
     }
 
@@ -380,11 +368,9 @@ class InviteServiceImpl implements InviteService {
     private static final String DEFAULT_HOST_NAME = "Host não informado";
 
     private final BookingInviteRepository bookingInviteRepository;
-    private final AccommodationClient accommodationClient;
 
-    InviteServiceImpl(BookingInviteRepository bookingInviteRepository, AccommodationClient accommodationClient) {
+    InviteServiceImpl(BookingInviteRepository bookingInviteRepository) {
         this.bookingInviteRepository = bookingInviteRepository;
-        this.accommodationClient = accommodationClient;
     }
 
     @Override
@@ -419,12 +405,12 @@ class InviteServiceImpl implements InviteService {
 
     private InvitePendingResponseDto toPendingResponse(BookingInvite invite) {
         Booking booking = invite.getBooking();
-        AccommodationDetailsDto details = accommodationClient.getAccommodationById(booking.getAccommodation().getId());
+        Accommodation accommodation = booking.getAccommodation();
 
-        String propertyTitle = details != null && details.title() != null ? details.title() : "";
-        String propertyAddress = formatAddress(details);
+        String propertyTitle = accommodation.getTitle() != null ? accommodation.getTitle() : "";
+        String propertyAddress = formatAddress(accommodation);
         String hostName = DEFAULT_HOST_NAME;
-        BigDecimal totalAmount = resolveTotalAmount(booking, details);
+        BigDecimal totalAmount = resolveTotalAmount(accommodation);
         Integer totalParticipants = booking.getGuests() == null ? 0 : booking.getGuests().size();
         LocalDateTime checkIn = booking.getInitialDate() != null ? booking.getInitialDate().atStartOfDay() : null;
         LocalDateTime checkOut = booking.getEndDate() != null ? booking.getEndDate().atStartOfDay() : null;
@@ -445,36 +431,25 @@ class InviteServiceImpl implements InviteService {
         );
     }
 
-    private String formatAddress(AccommodationDetailsDto details) {
-        if (details == null) {
-            return "";
-        }
+    private String formatAddress(Accommodation accommodation) {
         StringBuilder builder = new StringBuilder();
-        if (details.address() != null) {
-            builder.append(details.address());
+        if (accommodation.getAddress() != null) {
+            builder.append(accommodation.getAddress());
         }
-        if (details.streetNumber() != null) {
-            if (!builder.isEmpty()) {
-                builder.append(", ");
-            }
-            builder.append(details.streetNumber());
+        if (!builder.isEmpty()) {
+            builder.append(", ");
         }
-        if (details.city() != null) {
-            builder.append(" - ").append(details.city());
+        builder.append(accommodation.getStreetNumber());
+        if (accommodation.getCity() != null) {
+            builder.append(" - ").append(accommodation.getCity());
         }
-        if (details.state() != null) {
-            builder.append(" - ").append(details.state());
+        if (accommodation.getState() != null) {
+            builder.append(" - ").append(accommodation.getState());
         }
         return builder.toString();
     }
 
-    private BigDecimal resolveTotalAmount(Booking booking, AccommodationDetailsDto details) {
-        if (details != null && details.price() != null) {
-            return details.price();
-        }
-        if (booking != null && booking.getAccommodation() != null && booking.getAccommodation().getPrice() != null) {
-            return BigDecimal.valueOf(booking.getAccommodation().getPrice());
-        }
-        return BigDecimal.ZERO;
+    private BigDecimal resolveTotalAmount(Accommodation accommodation) {
+        return accommodation.getPrice() != null ? accommodation.getPrice() : BigDecimal.ZERO;
     }
 }

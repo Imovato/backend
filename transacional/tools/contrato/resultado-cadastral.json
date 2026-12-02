@@ -1,0 +1,390 @@
+{
+  "alvo": "cadastral",
+  "base": "http://localhost:3010",
+  "sufixo": "mx5cprde",
+  "total": 53,
+  "falhas": 0,
+  "resultados": [
+    {
+      "nome": "POST /auth admin retorna token",
+      "ca": "CA-01",
+      "status": 200,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "POST /auth senha errada",
+      "ca": "CA-01",
+      "status": 401,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "POST /auth email inexistente",
+      "ca": "CA-01",
+      "status": 401,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "POST /users hóspede",
+      "ca": "CA-04",
+      "status": 201,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "POST /users anfitrião",
+      "ca": "CA-04",
+      "status": 201,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "POST /users email duplicado",
+      "ca": "CA-03",
+      "status": 401,
+      "ok": true,
+      "falhas": [],
+      "desvioEsperado": "D8: exceção sem tratador responde 401 no cadastral (o redirecionamento para /error é protegido); transacional responde o status mapeado"
+    },
+    {
+      "nome": "POST /users username duplicado",
+      "ca": "CA-03",
+      "status": 401,
+      "ok": true,
+      "falhas": [],
+      "desvioEsperado": "D8: exceção sem tratador responde 401 no cadastral (o redirecionamento para /error é protegido); transacional responde o status mapeado"
+    },
+    {
+      "nome": "POST /users CPF duplicado",
+      "ca": "CA-03",
+      "status": 401,
+      "ok": true,
+      "falhas": [],
+      "desvioEsperado": "D8: exceção sem tratador responde 401 no cadastral (o redirecionamento para /error é protegido); transacional responde o status mapeado"
+    },
+    {
+      "nome": "POST /users tipo administrador",
+      "ca": "CA-03",
+      "status": 401,
+      "ok": true,
+      "falhas": [],
+      "desvioEsperado": "D8: exceção sem tratador responde 401 no cadastral (o redirecionamento para /error é protegido); transacional responde o status mapeado"
+    },
+    {
+      "nome": "GET /users como hóspede",
+      "ca": "CA-05",
+      "status": 401,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "GET /users como administrador (página de 3)",
+      "ca": "CA-05",
+      "status": 200,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "GET /users/{id} do próprio usuário",
+      "ca": "CA-05",
+      "status": 200,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "GET /users/{id} de outro usuário",
+      "ca": "CA-05",
+      "status": 401,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "GET /users/{id} como administrador",
+      "ca": "CA-05",
+      "status": 200,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "GET /users/{id} inexistente",
+      "ca": "CA-05",
+      "status": 401,
+      "ok": true,
+      "falhas": [],
+      "desvioEsperado": "D8: exceção sem tratador responde 401 no cadastral (o redirecionamento para /error é protegido); transacional responde o status mapeado"
+    },
+    {
+      "nome": "GET /users/email/{email}",
+      "ca": "CA-05",
+      "status": 200,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "GET /users/email/{email} inexistente",
+      "ca": "CA-05",
+      "status": 404,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "PUT /users/{id} trocando o tipo",
+      "ca": "CA-06",
+      "status": 403,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "PUT /users/{id} atualizando o nome",
+      "ca": "CA-05",
+      "status": 200,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "PUT /users/{id} de outro usuário",
+      "ca": "CA-05",
+      "status": 401,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "DELETE /users/{id} de outro usuário",
+      "ca": "CA-05",
+      "status": 401,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "DELETE /users/{id} do próprio usuário",
+      "ca": "CA-05",
+      "status": 200,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "POST /accommodations sem token",
+      "ca": "CA-07",
+      "status": 401,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "POST /accommodations como hóspede",
+      "ca": "CA-07",
+      "status": 401,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "POST /accommodations casa",
+      "ca": "CA-07",
+      "status": 201,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "POST /accommodations casa duplicada",
+      "ca": "CA-08",
+      "status": 401,
+      "ok": true,
+      "falhas": [],
+      "desvioEsperado": "D8: exceção sem tratador responde 401 no cadastral (o redirecionamento para /error é protegido); transacional responde o status mapeado"
+    },
+    {
+      "nome": "POST /accommodations apartamento no mesmo endereço",
+      "ca": "CA-08",
+      "status": 201,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "GET /accommodations anônimo",
+      "ca": "CA-10",
+      "status": 200,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "GET /accommodations/{id}",
+      "ca": "CA-10",
+      "status": 200,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "GET /accommodations/{id} inexistente",
+      "ca": "CA-10",
+      "status": 404,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "GET /accommodations/search sem filtros além do bairro",
+      "ca": "CA-10",
+      "status": 200,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "GET /accommodations/search priceMax=1000",
+      "ca": "CA-10",
+      "status": 200,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "GET /accommodations/search priceMin=2000",
+      "ca": "CA-10",
+      "status": 200,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "GET /accommodations/search alias price=1000",
+      "ca": "CA-10",
+      "status": 200,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "GET /accommodations/search preço mínimo e máximo inclusivos",
+      "ca": "CA-10",
+      "status": 200,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "GET /accommodations/search accommodationType=house minúsculo",
+      "ca": "CA-10",
+      "status": 200,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "GET /accommodations/search accommodationType inválido",
+      "ca": "CA-10",
+      "status": 200,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "GET /accommodations/search maxOccupancyMin=3",
+      "ca": "CA-10",
+      "status": 200,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "GET /accommodations/search allowsPets=false",
+      "ca": "CA-10",
+      "status": 200,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "GET /accommodations/search isSharedHosting=true",
+      "ca": "CA-10",
+      "status": 200,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "GET /accommodations/search city=Pelotas",
+      "ca": "CA-10",
+      "status": 200,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "PUT /accommodations/{id} de outro anfitrião",
+      "ca": "CA-09",
+      "status": 401,
+      "ok": true,
+      "falhas": [],
+      "desvioEsperado": "D8: exceção sem tratador responde 401 no cadastral (o redirecionamento para /error é protegido); transacional responde o status mapeado"
+    },
+    {
+      "nome": "PUT /accommodations/{id} inexistente",
+      "ca": "CA-09",
+      "status": 404,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "PUT /accommodations/{id} de casa sem mudar o endereço",
+      "ca": "CA-09",
+      "status": 401,
+      "ok": true,
+      "falhas": [],
+      "desvioEsperado": "D11: a validação de casa duplicada no cadastral enxerga a própria casa e impede qualquer edição; o transacional ignora o próprio id"
+    },
+    {
+      "nome": "PUT /accommodations/{id} sem imagens",
+      "ca": "CA-09",
+      "status": 200,
+      "ok": true,
+      "falhas": [],
+      "desvioEsperado": "D7: cadastral apaga as imagens ao editar sem arquivos; transacional mantém"
+    },
+    {
+      "nome": "PUT /accommodations/{id} com imagens",
+      "ca": "CA-09",
+      "status": 200,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "DELETE /accommodations/{id} de outro anfitrião",
+      "ca": "CA-09",
+      "status": 401,
+      "ok": true,
+      "falhas": [],
+      "desvioEsperado": "D8: exceção sem tratador responde 401 no cadastral (o redirecionamento para /error é protegido); transacional responde o status mapeado"
+    },
+    {
+      "nome": "DELETE /accommodations/{id} inexistente",
+      "ca": "CA-09",
+      "status": 404,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "DELETE /accommodations/{id} do dono",
+      "ca": "CA-09",
+      "status": 204,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "GET /accommodations/search após desativar o apartamento",
+      "ca": "CA-10",
+      "status": 200,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "GET /accommodations ainda lista a desativada",
+      "ca": "CA-10",
+      "status": 200,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "POST /images",
+      "ca": "CA-07",
+      "status": 200,
+      "ok": true,
+      "falhas": []
+    },
+    {
+      "nome": "POST /images sem token",
+      "ca": "CA-07",
+      "status": 401,
+      "ok": true,
+      "falhas": []
+    }
+  ]
+}

@@ -1,7 +1,5 @@
 package com.example.rent.service.impl;
 
-import com.example.rent.client.AccommodationClient;
-import com.example.rent.dto.AccommodationDetailsDto;
 import com.example.rent.dto.BookingInviteRequestDto;
 import com.example.rent.dto.BookingInviteResponseDto;
 import com.example.rent.dto.InviteRespondRequestDto;
@@ -43,50 +41,31 @@ class BookingServiceImplInviteTest {
         BookingRepository bookingRepository = Mockito.mock(BookingRepository.class);
         UserRepository userRepository = Mockito.mock(UserRepository.class);
         BookingInviteRepository bookingInviteRepository = Mockito.mock(BookingInviteRepository.class);
-        AccommodationClient accommodationClient = Mockito.mock(AccommodationClient.class);
 
         service.bookingRepository = bookingRepository;
         service.userRepository = userRepository;
         service.bookingInviteRepository = bookingInviteRepository;
-        service.accommodationClient = accommodationClient;
 
         Accommodation accommodation = new Accommodation();
         accommodation.setId("acc-1");
-        accommodation.setPrice(1000.0);
+        accommodation.setPrice(BigDecimal.valueOf(1000.0));
         accommodation.setGuestCapacity(3);
+        accommodation.setSharedHosting(true);
 
         Booking booking = new Booking();
         booking.setId(10L);
         booking.setAccommodation(accommodation);
-        booking.setGuests(List.of(new GuestBooking()));
+        User anfitriaoDaReserva = new User();
+        anfitriaoDaReserva.setId("host-1");
+        GuestBooking hospedeDaReserva = new GuestBooking();
+        hospedeDaReserva.setGuest(anfitriaoDaReserva);
+        booking.setGuests(new java.util.ArrayList<>(List.of(hospedeDaReserva)));
 
         User guest = new User();
         guest.setId("guest-1");
 
-        AccommodationDetailsDto details = new AccommodationDetailsDto(
-                "acc-1",
-                "title",
-                "neighborhood",
-                "cod",
-                "city",
-                "description",
-                "address",
-                "state",
-                BigDecimal.valueOf(1000.0),
-                12,
-                1,
-                "COLIVING",
-                3,
-                1,
-                1,
-                true,
-                true,
-                List.of()
-        );
-
         when(bookingRepository.findById(10L)).thenReturn(Optional.of(booking));
         when(userRepository.findById("guest-1")).thenReturn(Optional.of(guest));
-        when(accommodationClient.getAccommodationById("acc-1")).thenReturn(details);
 
         BookingInvite savedInvite = new BookingInvite();
         savedInvite.setId(50L);

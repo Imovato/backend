@@ -1,0 +1,110 @@
+# Ambiente local: docker compose up -d --build
+#   transacional -> http://localhost:5858  (e também http://localhost:5757, porta antiga do cadastral, durante a transição)
+#   Postgres     -> localhost:5432
+#
+# Perfil "rollback": mantém o cadastral, o MongoDB e o RabbitMQ prontos para uma reversão, sem subir por padrão.
+#   docker compose stop transacional
+#   docker compose --profile rollback up -d mongo rabbitmq cadastral
+# O cadastral usa a porta 5757, a mesma que o transacional publica na transição: pare o transacional antes.
+# Os volumes mongo-data e uploads-data são preservados. Ver transacional/docs/plano-de-virada-e-reversao.md.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: transacional
+      POSTGRES_USER: imovato
+      POSTGRES_PASSWORD: imovato
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U imovato -d transacional"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  transacional:
+    build: ./transacional
+    # ADMIN1..4_USERNAME/PASSWORD/EMAIL usados pelo AdminSeedRunner (copie .env.example para .env)
+    env_file:
+      - ./.env
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      DB_URL: jdbc:postgresql://postgres:5432/transacional
+      DB_USER: imovato
+      DB_PASSWORD: imovato
+      # Segredo de desenvolvimento FIXO, o mesmo que o cadastral usava: os tokens emitidos antes da virada continuam válidos.
+      # Não é lido do .env de propósito (um JWT_SECRET curto ou vazio no .env quebraria todos os logins).
+      JWT_SECRET: segredo-local-de-desenvolvimento-com-mais-de-32-caracteres-imovato
+      JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-14400000}
+      # Upload de imagens usa Cloudinary. O valor padrão é só um placeholder para a aplicação subir;
+      # para enviar imagens de verdade defina CLOUDINARY_URL=cloudinary://<api_key>:<api_secret>@<cloud_name>
+      CLOUDINARY_URL: ${CLOUDINARY_URL:-cloudinary://local:local@local}
+      RESERVA_CANCELAMENTO_HABILITADO: ${RESERVA_CANCELAMENTO_HABILITADO:-true}
+      RESERVA_CANCELAMENTO_INTERVALO_MS: ${RESERVA_CANCELAMENTO_INTERVALO_MS:-60000}
+      RESERVA_CANCELAMENTO_ATRASO_INICIAL_MS: ${RESERVA_CANCELAMENTO_ATRASO_INICIAL_MS:-60000}
+    ports:
+      - "5858:8080"
+      - "5757:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  mongo:
+    profiles: ["rollback"]
+    image: mongo:7
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  rabbitmq:
+    profiles: ["rollback"]
+    image: rabbitmq:3.13-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: imovato
+      RABBITMQ_DEFAULT_PASS: imovato
+    ports:
+      - "5672:5672"   # AMQP
+      - "15672:15672" # painel de administração
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+
+  cadastral:
+    profiles: ["rollback"]
+    build: ./cadastral
+    # ADMIN1..4_USERNAME/PASSWORD/EMAIL usados pelo MongoScriptInitializer
+    env_file:
+      - ./.env
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      MONGODB_URI: mongodb://mongo:27017/imovato
+      RABBIT_HOST: rabbitmq
+      RABBIT_USER: imovato
+      RABBIT_PASSWORD: imovato
+      JWT_SECRET: segredo-local-de-desenvolvimento-com-mais-de-32-caracteres-imovato
+      UPLOADS_DIR: /data/uploads/
+      CLOUDINARY_URL: ${CLOUDINARY_URL:-cloudinary://local:local@local}
+    volumes:
+      - uploads-data:/data/uploads
+    ports:
+      - "5757:8080"
+    depends_on:
+      mongo:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+volumes:
+  mongo-data:
+  postgres-data:
+  uploads-data:

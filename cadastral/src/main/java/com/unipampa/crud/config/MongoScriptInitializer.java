@@ -2,7 +2,6 @@ package com.unipampa.crud.config;
 
 import com.mongodb.client.MongoClients;
 import com.unipampa.crud.enums.UserType;
-import io.github.cdimascio.dotenv.Dotenv;
 import org.bson.Document;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
@@ -16,7 +15,6 @@ import java.util.List;
 public class MongoScriptInitializer implements CommandLineRunner {
 
     private final PasswordEncoder passwordEncoder;
-    private final Dotenv dotenv = Dotenv.load();
     @Value("${spring.data.mongodb.uri}")
     private String mongoUri;
 

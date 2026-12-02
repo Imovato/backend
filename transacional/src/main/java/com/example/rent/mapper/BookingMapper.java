@@ -1,6 +1,6 @@
 package com.example.rent.mapper;
 
-import com.example.rent.dto.AccommodationDetailsDto;
+import com.example.rent.dto.AccommodationResponseDto;
 import com.example.rent.dto.BookingDto;
 import com.example.rent.dto.ReservedPropertyDto;
 import com.example.rent.entities.Accommodation;
@@ -43,7 +43,7 @@ public class BookingMapper {
         );
     }
 
-    public static ReservedPropertyDto toReservedPropertyDto(Booking booking, AccommodationDetailsDto accommodationDetails) {
+    public static ReservedPropertyDto toReservedPropertyDto(Booking booking, AccommodationResponseDto accommodationDetails) {
         return new ReservedPropertyDto(
                 booking.getId(),
                 booking.getAccommodation().getId(),

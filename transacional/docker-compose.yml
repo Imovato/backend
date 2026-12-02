@@ -1,11 +1,47 @@
-version: '3.1'
+# Ambiente local do transacional: docker compose up -d --build
+#   API      -> http://localhost:5858
+#   Postgres -> localhost:5432
+#
+# Copie .env.example para .env e preencha os administradores (ADMIN1..4_*) e, se necessário, CLOUDINARY_URL.
+# Para usar outras portas no host: API_PORT e DB_PORT no ambiente ou no .env.
 services:
-  prometheus:
-    image: prom/prometheus:latest
-    container_name: prometheus
-    volumes:
-      - "./src/main/resources/prometheus.yml:/etc/prometheus/prometheus.yml"
-    command: "--config.file=/etc/prometheus/prometheus.yml"
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: transacional
+      POSTGRES_USER: imovato
+      POSTGRES_PASSWORD: imovato
     ports:
-      - "9090:9090"
-#    mem_limit: 128m
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U imovato -d transacional"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  transacional:
+    build: .
+    env_file:
+      - path: ./.env
+        required: false
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      DB_URL: jdbc:postgresql://postgres:5432/transacional
+      DB_USER: imovato
+      DB_PASSWORD: imovato
+      JWT_SECRET: segredo-local-de-desenvolvimento-com-mais-de-32-caracteres-imovato
+      JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-14400000}
+      CLOUDINARY_URL: ${CLOUDINARY_URL:-cloudinary://local:local@local}
+      RESERVA_CANCELAMENTO_HABILITADO: ${RESERVA_CANCELAMENTO_HABILITADO:-true}
+      RESERVA_CANCELAMENTO_INTERVALO_MS: ${RESERVA_CANCELAMENTO_INTERVALO_MS:-60000}
+      RESERVA_CANCELAMENTO_ATRASO_INICIAL_MS: ${RESERVA_CANCELAMENTO_ATRASO_INICIAL_MS:-60000}
+    ports:
+      - "${API_PORT:-5858}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
