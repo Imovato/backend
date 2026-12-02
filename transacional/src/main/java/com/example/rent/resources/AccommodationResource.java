@@ -7,6 +7,7 @@ import com.example.rent.mapper.AccommodationMapper;
 import com.example.rent.service.AccommodationService;
 import com.example.rent.utils.AccommodationFormParser;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -39,7 +40,7 @@ public class AccommodationResource {
     @PostMapping
     @Operation(summary = "Criar uma nova acomodação", description = "Valida e salva uma nova acomodação no sistema.")
     public ResponseEntity<AccommodationResponseDto> save(
-            @RequestPart("dados") String dadosJson,
+            @Parameter(description = "Dados da acomodação em JSON", example = "{\"title\":\"Apartamento ensolarado próximo ao centro\",\"neighborhood\":\"Moinhos de Vento\",\"codAddress\":\"90570-080\",\"city\":\"Porto Alegre\",\"description\":\"Apartamento confortável, com varanda e ótima iluminação natural.\",\"address\":\"Rua Padre Chagas\",\"state\":\"RS\",\"price\":2500.50,\"streetNumber\":123,\"imageQuantity\":2,\"accommodationType\":\"APARTMENT\",\"maxOccupancy\":4,\"roomCount\":2,\"bathroomCount\":1,\"allowsPets\":true,\"isSharedHosting\":false}") @RequestPart("dados") String dadosJson,
             @RequestPart("images") MultipartFile[] images) {
         Accommodation criada = accommodationService.create(formParser.parse(dadosJson), Arrays.asList(images));
         URI local = URI.create("/accommodations/" + criada.getId());
@@ -51,7 +52,7 @@ public class AccommodationResource {
     @Operation(summary = "Atualizar acomodação por ID", description = "Atualiza os dados de uma acomodação existente.")
     public ResponseEntity<AccommodationResponseDto> updateAccommodation(
             @PathVariable("id") String id,
-            @RequestPart("dados") String dadosJson,
+            @Parameter(description = "Dados da acomodação em JSON", example = "{\"title\":\"Apartamento ensolarado próximo ao centro\",\"price\":2500.50,\"accommodationType\":\"APARTMENT\",\"maxOccupancy\":4,\"roomCount\":2,\"bathroomCount\":1}") @RequestPart("dados") String dadosJson,
             @RequestPart(value = "images", required = false) MultipartFile[] images) {
         List<MultipartFile> arquivos = images == null ? List.of() : Arrays.asList(images);
         Accommodation atualizada = accommodationService.update(id, formParser.parse(dadosJson), arquivos);

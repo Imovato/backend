@@ -1,22 +1,23 @@
 package com.example.rent.dto;
 
 import com.example.rent.enums.AccommodationType;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.math.BigDecimal;
 import java.util.Optional;
 
 public record AccommodationSearchRequest(
-        String city,
-        String state,
-        String neighborhood,
-        BigDecimal priceMin,
-        BigDecimal priceMax,
-        BigDecimal price,
-        String accommodationType,
-        Integer maxOccupancyMin,
-        Boolean allowsPets,
-        Boolean allowsChildren,
-        Boolean isSharedHosting
+        @Schema(example = "Porto Alegre") String city,
+        @Schema(example = "RS") String state,
+        @Schema(example = "Moinhos de Vento") String neighborhood,
+        @Schema(example = "1500.00") BigDecimal priceMin,
+        @Schema(example = "3000.00") BigDecimal priceMax,
+        @Schema(example = "2500.00") BigDecimal price,
+        @Schema(example = "APARTMENT") String accommodationType,
+        @Schema(example = "2") Integer maxOccupancyMin,
+        @Schema(example = "true") Boolean allowsPets,
+        @Schema(example = "true") Boolean allowsChildren,
+        @Schema(example = "false") Boolean isSharedHosting
 ) {
 
     public Optional<AccommodationFilterDto> toFilter() {
