@@ -4,6 +4,7 @@ set -Eeuo pipefail
 APP_DIR="${APP_DIR:-/opt/imovato/app}"
 DATA_DIR="${DATA_DIR:-/opt/imovato/data}"
 REPOSITORY_URL="${REPOSITORY_URL:-}"
+REPOSITORY_BRANCH="${REPOSITORY_BRANCH:-feat/aws-gambiarra}"
 
 if [[ -z "$REPOSITORY_URL" ]]; then
   echo "REPOSITORY_URL must point to the backend Git repository" >&2
@@ -20,9 +21,11 @@ sudo mkdir -p "$APP_DIR" "$DATA_DIR/mongo" "$DATA_DIR/mysql" "$DATA_DIR/rabbitmq
 sudo chown -R "$USER":"$USER" "$APP_DIR" "$DATA_DIR"
 
 if [[ ! -d "$APP_DIR/.git" ]]; then
-  git clone "$REPOSITORY_URL" "$APP_DIR"
+  git clone --branch "$REPOSITORY_BRANCH" --single-branch "$REPOSITORY_URL" "$APP_DIR"
 else
-  git -C "$APP_DIR" pull --ff-only
+  git -C "$APP_DIR" fetch origin "$REPOSITORY_BRANCH"
+  git -C "$APP_DIR" checkout "$REPOSITORY_BRANCH"
+  git -C "$APP_DIR" pull --ff-only origin "$REPOSITORY_BRANCH"
 fi
 
 if [[ -d "$APP_DIR/cadastral/uploads" && -z "$(find "$DATA_DIR/uploads" -mindepth 1 -maxdepth 1 -print -quit)" ]]; then
