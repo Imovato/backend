@@ -68,6 +68,7 @@ services:
     restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: docker
+      SERVER_PORT: 5757
       APP_UPLOADS_DIR: /app/uploads/
       AUTH_JWTSECRET: ${AUTH_JWTSECRET}
       MONGO_USERNAME: ${MONGO_USERNAME}
