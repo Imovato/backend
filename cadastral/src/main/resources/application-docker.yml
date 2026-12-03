@@ -25,6 +25,16 @@ spring:
 app:
   uploads-dir: ${APP_UPLOADS_DIR:/app/uploads/}
 
+crud:
+  rabbitmq:
+    exchanges:
+      exchangeAccommodations: crud.fanout.register-accommodations
+      exchangeUsers: crud.fanout.register-users
+    queues:
+      accommodationQueue: crud.register-accommodations.queue
+      userQueue: crud.register-users.queue
+      accommodationStatusQueue: crud.update-accommodations.queue
+
 ead:
   auth:
     jwtSecret: ${AUTH_JWTSECRET:change-me-before-production}

@@ -31,6 +31,15 @@ external:
   accommodation:
     base-url: http://cadastral:5757
 
+crud:
+  rabbitmq:
+    exchanges:
+      exchangeAccommodations: crud.fanout.register-accommodations
+      exchangeUsers: crud.fanout.register-users
+    queues:
+      accommodationQueue: crud.register-accommodations.queue
+      userQueue: crud.register-users.queue
+
 ead:
   auth:
     jwtSecret: ${AUTH_JWTSECRET:change-me-before-production}
