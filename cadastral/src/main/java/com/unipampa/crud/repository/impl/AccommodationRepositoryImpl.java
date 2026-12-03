@@ -2,11 +2,10 @@ package com.unipampa.crud.repository.impl;
 
 import com.unipampa.crud.dto.AccommodationFilterDTO;
 import com.unipampa.crud.entities.Accommodation;
+import com.unipampa.crud.enums.AccommodationStats;
 import com.unipampa.crud.repository.AccommodationRepositoryCustom;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.mongodb.core.MongoTemplate;
-import org.springframework.data.mongodb.core.query.Criteria;
-import org.springframework.data.mongodb.core.query.Query;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.criteria.Predicate;
 import org.springframework.stereotype.Repository;
 
 import java.util.ArrayList;
@@ -15,69 +14,52 @@ import java.util.List;
 @Repository
 public class AccommodationRepositoryImpl implements AccommodationRepositoryCustom {
 
-	private MongoTemplate mongoTemplate;
+    private final EntityManager entityManager;
 
-	@Autowired
-	public AccommodationRepositoryImpl(MongoTemplate mongoTemplate) {
-		this.mongoTemplate = mongoTemplate;
-	}
+    public AccommodationRepositoryImpl(EntityManager entityManager) {
+        this.entityManager = entityManager;
+    }
 
-	@Override
-	public List<Accommodation> findByFilters(AccommodationFilterDTO filters) {
-		List<Criteria> criteriaList = new ArrayList<>();
+    @Override
+    public List<Accommodation> findByFilters(AccommodationFilterDTO filters) {
+        var builder = entityManager.getCriteriaBuilder();
+        var query = builder.createQuery(Accommodation.class);
+        var root = query.from(Accommodation.class);
+        var predicates = new ArrayList<Predicate>();
 
-		if (filters.city() != null && !filters.city().isBlank()) {
-			criteriaList.add(Criteria.where("city").is(filters.city()));
-		}
+        predicates.add(builder.equal(root.get("stats"), AccommodationStats.AVAILABLE));
+        if (filters.city() != null && !filters.city().isBlank()) {
+            predicates.add(builder.equal(root.get("city"), filters.city()));
+        }
+        if (filters.state() != null && !filters.state().isBlank()) {
+            predicates.add(builder.equal(root.get("state"), filters.state()));
+        }
+        if (filters.neighborhood() != null && !filters.neighborhood().isBlank()) {
+            predicates.add(builder.equal(root.get("neighborhood"), filters.neighborhood()));
+        }
+        if (filters.accommodationType() != null) {
+            predicates.add(builder.equal(root.get("type"), filters.accommodationType()));
+        }
+        if (filters.priceMin() != null) {
+            predicates.add(builder.greaterThanOrEqualTo(root.get("price"), filters.priceMin()));
+        }
+        if (filters.priceMax() != null) {
+            predicates.add(builder.lessThanOrEqualTo(root.get("price"), filters.priceMax()));
+        }
+        if (filters.maxOccupancyMin() != null) {
+            predicates.add(builder.greaterThanOrEqualTo(root.get("maxOccupancy"), filters.maxOccupancyMin()));
+        }
+        if (filters.allowsPets() != null) {
+            predicates.add(builder.equal(root.get("allowsPets"), filters.allowsPets()));
+        }
+        if (filters.allowsChildren() != null) {
+            predicates.add(builder.equal(root.get("allowsChildren"), filters.allowsChildren()));
+        }
+        if (filters.isSharedHosting() != null) {
+            predicates.add(builder.equal(root.get("isSharedHosting"), filters.isSharedHosting()));
+        }
 
-		if (filters.state() != null && !filters.state().isBlank()) {
-			criteriaList.add(Criteria.where("state").is(filters.state()));
-		}
-
-		if (filters.neighborhood() != null && !filters.neighborhood().isBlank()) {
-			criteriaList.add(Criteria.where("neighborhood").is(filters.neighborhood()));
-		}
-
-		if (filters.accommodationType() != null) {
-			criteriaList.add(Criteria.where("type").is(filters.accommodationType()));
-		}
-
-		if (filters.priceMin() != null) {
-			criteriaList.add(Criteria.where("price").gte(filters.priceMin()));
-		}
-
-		if (filters.priceMax() != null) {
-			criteriaList.add(Criteria.where("price").lte(filters.priceMax()));
-		}
-
-		if (filters.maxOccupancyMin() != null) {
-			criteriaList.add(Criteria.where("maxOccupancy").gte(filters.maxOccupancyMin()));
-		}
-
-		if (filters.allowsPets() != null) {
-			criteriaList.add(Criteria.where("allowsPets").is(filters.allowsPets()));
-		}
-
-		if (filters.allowsChildren() != null) {
-			criteriaList.add(Criteria.where("allowsChildren").is(filters.allowsChildren()));
-		}
-
-		if (filters.isSharedHosting() != null) {
-			criteriaList.add(Criteria.where("isSharedHosting").is(filters.isSharedHosting()));
-		}
-
-		Query query;
-		if (criteriaList.isEmpty()) {
-			query = new Query();
-		} else {
-			Criteria combinedCriteria = new Criteria().andOperator(
-				criteriaList.toArray(new Criteria[0])
-			);
-			query = new Query(combinedCriteria);
-		}
-
-		return mongoTemplate.find(query, Accommodation.class);
-	}
-
+        query.where(builder.and(predicates.toArray(new Predicate[0])));
+        return entityManager.createQuery(query).getResultList();
+    }
 }
-

@@ -5,11 +5,6 @@ spring:
   application:
     name: transacional
 
-  autoconfigure:
-    exclude:
-      - org.springframework.boot.autoconfigure.mongo.MongoAutoConfiguration
-      - org.springframework.boot.autoconfigure.data.mongo.MongoDataAutoConfiguration
-
   cloud:
     config:
       enabled: false
@@ -31,7 +26,7 @@ spring:
         dialect: org.hibernate.dialect.PostgreSQLDialect
 
   rabbitmq:
-    uri: ${CLOUDAMQP_URL}
+    addresses: ${CLOUDAMQP_URL}
 
   jackson:
     date-format: yyyy-MM-dd

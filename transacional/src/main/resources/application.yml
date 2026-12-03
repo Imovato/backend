@@ -1,3 +1,7 @@
 spring:
   application:
     name: transacional
+
+external:
+  accommodation:
+    base-url: ${ACCOMMODATION_BASE_URL:http://cadastral:5757}

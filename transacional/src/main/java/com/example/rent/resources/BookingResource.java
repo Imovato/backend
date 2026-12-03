@@ -1,6 +1,9 @@
 package com.example.rent.resources;
 
 import com.example.rent.dto.BookingDto;
+import com.example.rent.dto.BookingInviteRequestDto;
+import com.example.rent.dto.BookingInviteResponseDto;
+import com.example.rent.dto.ReservedPropertyDto;
 import com.example.rent.entities.Booking;
 import com.example.rent.enums.StatusReservation;
 import com.example.rent.mapper.BookingMapper;
@@ -9,6 +12,11 @@ import com.example.rent.response.RentResponse;
 import com.example.rent.service.BookingService;
 import com.example.rent.service.RentService;
 import com.example.rent.service.UserService;
+import com.example.rent.dto.InviteRespondRequestDto;
+import com.example.rent.dto.InviteRespondResponseDto;
+import com.example.rent.service.InviteService;
+import com.example.rent.dto.InvitePendingResponseDto;
+import com.example.rent.dto.GuestCountResponseDto;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,6 +28,7 @@ import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
 
+import java.util.List;
 import java.util.Optional;
 
 @RestController
@@ -56,6 +65,14 @@ public class BookingResource {
         return new ResponseEntity<>(rentService.processCheckin(idBooking), HttpStatus.CREATED);
     }
 
+    @PreAuthorize("hasAnyRole('ROLE_ADMINISTRATOR', 'GUEST')")
+    @GetMapping("/user/{userId}")
+    @Operation(summary = "Lista propriedades reservadas por um usuário")
+    public ResponseEntity<List<ReservedPropertyDto>> getReservedPropertiesByUser(@PathVariable String userId) throws Exception {
+        List<ReservedPropertyDto> reservedProperties = bookingService.getReservedPropertiesByUser(userId);
+        return ResponseEntity.ok(reservedProperties);
+    }
+
     @PreAuthorize("hasAnyRole('ROLE_ADMINISTRATOR', 'GUEST', 'ROLE_HOST')")
     @Operation(summary = "Consulta uma reserva existente")
     @GetMapping("/{id}")
@@ -83,16 +100,52 @@ public class BookingResource {
 
     @PreAuthorize("hasRole('ROLE_ADMINISTRATOR')")
     @PostMapping("/forcar/cancelamento/{idReserva}")
-    public ResponseEntity<String> forcarCancelamento(@PathVariable Long idReserva) {
-        Optional<Booking> reservaOptional = bookingRepository.findById(idReserva);
-
-        if (reservaOptional.isPresent()) {
-            Booking reserva = reservaOptional.get();
-            reserva.setStatusReservation(StatusReservation.CANCELED);
-            bookingRepository.save(reserva);
-            return ResponseEntity.ok("Reserva " + idReserva + " foi cancelada com sucesso.");
-        } else {
-            return ResponseEntity.status(404).body("Reserva com ID " + idReserva + " não encontrada.");
-        }
+    public ResponseEntity<String> forcarCancelamento(@PathVariable Long idReserva) throws Exception {
+        Booking reserva = bookingService.cancelBooking(idReserva);
+        return ResponseEntity.ok("Reserva " + reserva.getId() + " foi cancelada com sucesso.");
     }
+
+    @PreAuthorize("hasAnyRole('ROLE_ADMINISTRATOR', 'GUEST')")
+    @PostMapping("/{bookingId}/invites")
+    @Operation(summary = "Cria um convite para uma reserva existente")
+    public ResponseEntity<BookingInviteResponseDto> createInvite(
+            @PathVariable Long bookingId,
+            @RequestBody @Valid BookingInviteRequestDto request) throws Exception {
+        BookingInviteResponseDto response = bookingService.createBookingInvite(bookingId, request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @PreAuthorize("hasAnyRole('ROLE_ADMINISTRATOR', 'GUEST', 'ROLE_HOST')")
+    @GetMapping("/{id}/guests/count")
+    @Operation(summary = "Retorna a quantidade de convidados de uma reserva")
+    public ResponseEntity<GuestCountResponseDto> getGuestCount(@PathVariable Long id) throws Exception {
+        long count = bookingService.getGuestCountByReservationId(id);
+        return ResponseEntity.ok(new GuestCountResponseDto(String.valueOf(id), count));
+    }
+}
+
+@RestController
+@RequestMapping("/invites")
+@RequiredArgsConstructor
+class InviteResource {
+
+    private final InviteService inviteService;
+
+    @PreAuthorize("hasAnyRole('ROLE_ADMINISTRATOR', 'GUEST', 'HOST')")
+    @PatchMapping("/{inviteId}/respond")
+    @Operation(summary = "Responde a um convite de reserva")
+    public ResponseEntity<InviteRespondResponseDto> respondToInvite(
+            @PathVariable Long inviteId,
+            @RequestBody @Valid InviteRespondRequestDto request) {
+        InviteRespondResponseDto response = inviteService.respondToInvite(inviteId, request);
+        return ResponseEntity.ok(response);
+    }
+
+    @PreAuthorize("hasAnyRole('ROLE_ADMINISTRATOR', 'GUEST', 'HOST')")
+    @GetMapping("/pending")
+    @Operation(summary = "Lista convites pendentes do usuário logado")
+    public ResponseEntity<List<InvitePendingResponseDto>> listPendingInvites() {
+        return ResponseEntity.ok(inviteService.listPendingInvites());
+    }
+
 }

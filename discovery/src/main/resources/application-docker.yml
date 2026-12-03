@@ -1,0 +1,22 @@
+server:
+  port: 8761
+
+spring:
+  application:
+    name: discovery
+
+ead:
+  serviceRegistry:
+    username: ${EUREKA_USERNAME:un_user}
+    password: ${EUREKA_PASSWORD:un_user}
+
+eureka:
+  client:
+    registerWithEureka: false
+    fetchRegistry: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

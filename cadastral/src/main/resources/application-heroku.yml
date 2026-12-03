@@ -2,6 +2,10 @@ server:
   port: ${PORT:8080}
 
 spring:
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
   application:
     name: cadastral
 
@@ -14,20 +18,19 @@ spring:
   config:
     import: "optional:configserver:"
 
-  data:
-    mongodb:
-      uri: ${MONGODB_URI}
-
   rabbitmq:
     addresses: ${CLOUDAMQP_URL}
 
+  datasource:
+    url: ${DATABASE_URL}
+    driver-class-name: org.postgresql.Driver
   jpa:
-    enabled: false
-
-  autoconfigure:
-    exclude:
-      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
-      - org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        default_schema: ${POSTGRES_SCHEMA_CADASTRAL:cadastral}
+        dialect: org.hibernate.dialect.PostgreSQLDialect
 
   jmx:
     enabled: false
@@ -39,6 +42,7 @@ crud:
       exchangeUsers: crud.fanout.register-users
     queues:
       accommodationQueue: crud.register-accommodations.queue
+      accommodationStatusQueue: crud.update-accommodations.queue
 
 eureka:
   client:

@@ -1,0 +1,55 @@
+server:
+  port: 5757
+
+spring:
+  application:
+    name: cadastral
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST}:${POSTGRES_PORT:5432}/${POSTGRES_DB:transacional}
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        default_schema: ${POSTGRES_SCHEMA_CADASTRAL:cadastral}
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+  rabbitmq:
+    host: rabbitmq
+    port: 5672
+    username: ${RABBITMQ_USERNAME:un_user}
+    password: ${RABBITMQ_PASSWORD:un_user}
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+
+app:
+  uploads-dir: ${APP_UPLOADS_DIR:/app/uploads/}
+
+crud:
+  rabbitmq:
+    exchanges:
+      exchangeAccommodations: crud.fanout.register-accommodations
+      exchangeUsers: crud.fanout.register-users
+    queues:
+      accommodationQueue: crud.register-accommodations.queue
+      userQueue: crud.register-users.queue
+      accommodationStatusQueue: crud.update-accommodations.queue
+
+ead:
+  auth:
+    jwtSecret: ${AUTH_JWTSECRET:change-me-before-production}
+    jwtExpirationMs: ${AUTH_JWT_EXPIRATION_MS:14400000}
+
+eureka:
+  client:
+    registerWithEureka: true
+    fetchRegistry: true
+    service-url:
+      defaultZone: http://${EUREKA_USERNAME:un_user}:${EUREKA_PASSWORD:un_user}@discovery:8761/eureka
+  instance:
+    preferIpAddress: true
+    non-secure-port: 5757
