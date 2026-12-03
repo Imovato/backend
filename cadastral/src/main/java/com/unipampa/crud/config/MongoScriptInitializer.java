@@ -30,7 +30,9 @@ public class MongoScriptInitializer implements CommandLineRunner {
         System.out.println("Verificando se os dados já existem no banco...");
 
         try (var client = MongoClients.create(mongoUri)) {
-            var database = client.getDatabase("imovato");
+			// Keep the bootstrap collections in the same database used by
+			// spring.data.mongodb.uri (application-docker.yml: cadastral).
+			var database = client.getDatabase("cadastral");
             var roleCollection = database.getCollection("role");
             var userCollection = database.getCollection("user");
 
