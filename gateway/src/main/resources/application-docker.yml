@@ -1,0 +1,24 @@
+server:
+  port: 8080
+
+spring:
+  cloud:
+    config:
+      enabled: false
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+
+ead:
+  serviceRegistry:
+    username: ${EUREKA_USERNAME:un_user}
+    password: ${EUREKA_PASSWORD:un_user}
+
+eureka:
+  client:
+    registerWithEureka: true
+    fetchRegistry: true
+    service-url:
+      defaultZone: http://${EUREKA_USERNAME:un_user}:${EUREKA_PASSWORD:un_user}@discovery:8761/eureka

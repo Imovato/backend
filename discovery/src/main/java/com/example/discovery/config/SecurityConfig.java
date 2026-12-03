@@ -1,5 +1,6 @@
 package com.example.discovery.config;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.Customizer;
@@ -18,6 +19,12 @@ import org.springframework.security.web.SecurityFilterChain;
 @EnableMethodSecurity
 public class SecurityConfig {
 
+    @Value("${EUREKA_USERNAME:un_user}")
+    private String username;
+
+    @Value("${EUREKA_PASSWORD:un_user}")
+    private String password;
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http.authorizeHttpRequests(auth -> auth
@@ -33,8 +40,8 @@ public class SecurityConfig {
     @Bean
     public UserDetailsService userDetailsService(PasswordEncoder encoder) {
         UserDetails user = User.builder()
-                .username("un_user")
-                .password(encoder.encode("un_user"))
+				.username(username)
+				.password(encoder.encode(password))
                 .roles("ADMIN")
                 .build();
 

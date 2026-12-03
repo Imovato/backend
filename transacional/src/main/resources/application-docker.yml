@@ -1,0 +1,56 @@
+server:
+  port: 5858
+
+spring:
+  application:
+    name: transacional
+  cloud:
+    config:
+      enabled: false
+      import-check:
+        enabled: false
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST}:${POSTGRES_PORT:5432}/${POSTGRES_DB:transacional}
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        default_schema: ${POSTGRES_SCHEMA_TRANSACIONAL:transacional}
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+  rabbitmq:
+    host: rabbitmq
+    port: 5672
+    username: ${RABBITMQ_USERNAME:un_user}
+    password: ${RABBITMQ_PASSWORD:un_user}
+
+external:
+  accommodation:
+    base-url: http://cadastral:5757
+
+crud:
+  rabbitmq:
+    exchanges:
+      exchangeAccommodations: crud.fanout.register-accommodations
+      exchangeUsers: crud.fanout.register-users
+    queues:
+      accommodationQueue: crud.register-accommodations.queue
+      userQueue: crud.register-users.queue
+
+ead:
+  auth:
+    jwtSecret: ${AUTH_JWTSECRET:change-me-before-production}
+
+eureka:
+  client:
+    registerWithEureka: true
+    fetchRegistry: true
+    service-url:
+      defaultZone: http://${EUREKA_USERNAME:un_user}:${EUREKA_PASSWORD:un_user}@discovery:8761/eureka
+  instance:
+    preferIpAddress: true
+    non-secure-port: 5858

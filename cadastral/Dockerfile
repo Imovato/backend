@@ -22,10 +22,7 @@ WORKDIR /app
 # Copia o JAR final
 COPY --from=build /app/target/*.jar app.jar
 
-# Heroku usa PORT, mas exponho 8080 por consistência
-EXPOSE 8080
+# The Docker profile owns the application port in Compose.
+EXPOSE 5757
 
-# Importante: garantir que a aplicação leia PORT corretamente
-ENV SERVER_PORT=${PORT}
-
-CMD ["sh", "-c", "java -Dserver.port=$PORT -jar app.jar"]
+CMD ["java", "-jar", "app.jar"]

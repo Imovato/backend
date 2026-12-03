@@ -12,21 +12,20 @@ spring:
       discovery:
         service-id: config-server
 
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:transacional}
+    username: ${POSTGRES_USER:un_user}
+    password: ${POSTGRES_PASSWORD:un_user}
+    driver-class-name: org.postgresql.Driver
   jpa:
-    generate-ddl: false
-
-  autoconfigure:
-    exclude: org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        default_schema: ${POSTGRES_SCHEMA_CADASTRAL:cadastral}
+        dialect: org.hibernate.dialect.PostgreSQLDialect
   jmx:
     enabled: false
-
-  data:
-    mongodb:
-      host: localhost
-      port: 27017
-      database: cadastral
-      auto-index-creation: true
-
 
   rabbitmq:
     host: localhost

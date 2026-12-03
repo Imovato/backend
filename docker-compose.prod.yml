@@ -1,0 +1,99 @@
+services:
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+    volumes:
+      - ${DATA_DIR}/rabbitmq:/var/lib/rabbitmq
+    networks: [imovato]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  discovery:
+    build: ./discovery
+    image: imovato/discovery:local
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      EUREKA_USERNAME: ${EUREKA_USERNAME}
+      EUREKA_PASSWORD: ${EUREKA_PASSWORD}
+    networks: [imovato]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8761/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+
+  cadastral:
+    build: ./cadastral
+    image: imovato/cadastral:local
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SERVER_PORT: 5757
+      APP_UPLOADS_DIR: /app/uploads/
+      AUTH_JWTSECRET: ${AUTH_JWTSECRET}
+      POSTGRES_HOST: ${POSTGRES_HOST}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      POSTGRES_DB: ${POSTGRES_DB:-transacional}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_SCHEMA_CADASTRAL: ${POSTGRES_SCHEMA_CADASTRAL:-cadastral}
+      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      EUREKA_USERNAME: ${EUREKA_USERNAME}
+      EUREKA_PASSWORD: ${EUREKA_PASSWORD}
+    volumes:
+      - ${DATA_DIR}/uploads:/app/uploads
+    depends_on:
+      rabbitmq: {condition: service_healthy}
+      discovery: {condition: service_healthy}
+    networks: [imovato]
+
+  transacional:
+    build: ./transacional
+    image: imovato/transacional:local
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      AUTH_JWTSECRET: ${AUTH_JWTSECRET}
+      POSTGRES_HOST: ${POSTGRES_HOST}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      POSTGRES_DB: ${POSTGRES_DB:-transacional}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_SCHEMA_TRANSACIONAL: ${POSTGRES_SCHEMA_TRANSACIONAL:-transacional}
+      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      EUREKA_USERNAME: ${EUREKA_USERNAME}
+      EUREKA_PASSWORD: ${EUREKA_PASSWORD}
+    depends_on:
+      rabbitmq: {condition: service_healthy}
+      discovery: {condition: service_healthy}
+      cadastral: {condition: service_started}
+    networks: [imovato]
+
+  gateway:
+    build: ./gateway
+    image: imovato/gateway:local
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      EUREKA_USERNAME: ${EUREKA_USERNAME}
+      EUREKA_PASSWORD: ${EUREKA_PASSWORD}
+    depends_on:
+      discovery: {condition: service_healthy}
+      cadastral: {condition: service_started}
+      transacional: {condition: service_started}
+    ports:
+      - "80:8080"
+    networks: [imovato]
+
+networks:
+  imovato:
+    driver: bridge

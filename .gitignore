@@ -1,5 +1,7 @@
 storage
 .vscode/
+.local-data/
+.env.local
 
 *.idea
 

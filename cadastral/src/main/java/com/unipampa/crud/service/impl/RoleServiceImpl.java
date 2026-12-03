@@ -2,6 +2,7 @@ package com.unipampa.crud.service.impl;
 
 import com.unipampa.crud.entities.Role;
 import com.unipampa.crud.repository.RoleRepository;
+import com.unipampa.crud.enums.UserType;
 import com.unipampa.crud.service.RoleService;
 import org.springframework.stereotype.Service;
 
@@ -18,6 +19,6 @@ public class RoleServiceImpl implements RoleService {
 
     @Override
     public Optional<Role> findByName(String name) {
-        return roleRepository.findRoleByRoleName(name);
+        return roleRepository.findByRoleName(UserType.valueOf(name));
     }
 }

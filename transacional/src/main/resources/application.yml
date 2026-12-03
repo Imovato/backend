@@ -4,4 +4,4 @@ spring:
 
 external:
   accommodation:
-    base-url: https://cadastral-imovato-35ca7e6548df.herokuapp.com
+    base-url: ${ACCOMMODATION_BASE_URL:http://cadastral:5757}

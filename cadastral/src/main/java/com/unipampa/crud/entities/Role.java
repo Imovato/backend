@@ -6,12 +6,12 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.security.core.GrantedAuthority;
 
 import java.io.Serializable;
 
-@Document
+@Entity
+@Table(name = "roles", schema = "cadastral")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -19,9 +19,12 @@ public class Role implements GrantedAuthority, Serializable {
     private static final long serialVersionUID = 1L;
 
     @Id
+    @Column(length = 36)
     private String id;
 
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    @Enumerated(EnumType.STRING)
+    @Column(name = "role_name", nullable = false, unique = true, length = 30)
     private UserType roleName;
 
     @Override
