@@ -51,7 +51,7 @@ docker compose --env-file .env -f docker-compose.prod.yml logs -f gateway
 docker compose --env-file .env -f docker-compose.prod.yml restart cadastral
 ```
 
-Uploads are stored at `/opt/imovato/data/uploads`. Database and RabbitMQ data are
-stored under `/opt/imovato/data`. Back up this directory and use database-native dumps
-before destructive maintenance. EBS is persistent storage, but it is not a substitute
-for backups.
+Uploads and MongoDB data are stored at `/opt/imovato/data`. PostgreSQL runs on the
+RDS endpoint configured in `.env`; use RDS automated backups and snapshots for it.
+RabbitMQ data remains under `/opt/imovato/data`. EBS is persistent storage, but it is
+not a substitute for backups.
