@@ -1,0 +1,41 @@
+server:
+  port: 5757
+
+spring:
+  application:
+    name: cadastral
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+      - org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration
+  data:
+    mongodb:
+      uri: mongodb://${MONGO_USERNAME:un_user}:${MONGO_PASSWORD:un_user}@mongo:27017/cadastral?authSource=admin
+      auto-index-creation: true
+  rabbitmq:
+    host: rabbitmq
+    port: 5672
+    username: ${RABBITMQ_USERNAME:un_user}
+    password: ${RABBITMQ_PASSWORD:un_user}
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+
+app:
+  uploads-dir: ${APP_UPLOADS_DIR:/app/uploads/}
+
+ead:
+  auth:
+    jwtSecret: ${AUTH_JWTSECRET:change-me-before-production}
+    jwtExpirationMs: ${AUTH_JWT_EXPIRATION_MS:14400000}
+
+eureka:
+  client:
+    registerWithEureka: true
+    fetchRegistry: true
+    service-url:
+      defaultZone: http://${EUREKA_USERNAME:un_user}:${EUREKA_PASSWORD:un_user}@discovery:8761/eureka
+  instance:
+    preferIpAddress: true
+    non-secure-port: 5757

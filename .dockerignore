@@ -1,0 +1,8 @@
+**/target
+**/.mvn
+**/uploads
+.git
+.gitignore
+*.env
+*.log
+README.md

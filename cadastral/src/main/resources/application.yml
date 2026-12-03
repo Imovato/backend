@@ -2,4 +2,7 @@ spring:
   application:
     name: cadastral
 
+app:
+  uploads-dir: ${APP_UPLOADS_DIR:./uploads/}
+
 
