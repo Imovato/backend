@@ -1,21 +1,23 @@
-# EC2 MVP deployment
+# Implantação do MVP na EC2
 
-This deployment runs the complete backend on one EC2 instance with Docker Compose.
-Only the Gateway is published on port 80. RabbitMQ, Eureka, Cadastral, and Transacional
-stay on the private Compose network; PostgreSQL is provided by RDS.
+Para começar pelo ambiente local, leia [`../docs/local-development.md`](../docs/local-development.md). Este arquivo é o roteiro da implantação AWS.
 
-## First deployment
+Esta implantação executa o backend completo em uma EC2 com Docker Compose. Apenas o
+Gateway é publicado na porta 80. RabbitMQ, Eureka, Cadastral e Transacional ficam na
+rede privada do Compose; PostgreSQL é fornecido pelo RDS.
 
-1. Launch an Ubuntu EC2 instance with at least 4 GiB RAM, an encrypted gp3 EBS volume,
-   and an Elastic IP. Allow TCP 80 from the internet and TCP 22 only from your IP.
-2. Connect to the instance and install Git:
+## Primeira implantação
+
+1. Crie uma EC2 Ubuntu com pelo menos 4 GiB de RAM, volume EBS gp3 criptografado e
+   Elastic IP. Libere TCP 80 para a internet e TCP 22 somente para o seu IP.
+2. Conecte-se à instância e instale o Git:
 
    ```bash
    sudo apt-get update
    sudo apt-get install -y git
    ```
 
-3. Clone this repository and run the bootstrap script:
+3. Clone este repositório e execute o bootstrap:
 
    ```bash
    sudo mkdir -p /opt/imovato
@@ -28,12 +30,12 @@ stay on the private Compose network; PostgreSQL is provided by RDS.
      bash deploy/ec2-bootstrap.sh
    ```
 
-   The script installs Docker, creates the persistent directories, and creates
-   `/opt/imovato/app/.env` from `.env.example`.
+   O script instala Docker, cria os diretórios persistentes e cria
+   `/opt/imovato/app/.env` a partir de `.env.example`.
 
-4. Reconnect to the instance so the Docker group membership takes effect, then edit
-   `/opt/imovato/app/.env` and replace every placeholder with a strong value.
-5. Create the two PostgreSQL schemas on RDS:
+4. Reconecte-se para aplicar o grupo Docker e edite `/opt/imovato/app/.env`,
+   substituindo todos os placeholders por valores fortes.
+5. Crie os dois schemas PostgreSQL no RDS:
 
    ```bash
    sudo apt-get install -y postgresql-client
@@ -49,7 +51,7 @@ stay on the private Compose network; PostgreSQL is provided by RDS.
 
    Load the variables first with `set -a; source .env; set +a`.
 
-6. Start the stack:
+6. Suba a stack:
 
    ```bash
    cd /opt/imovato/app
@@ -57,9 +59,9 @@ stay on the private Compose network; PostgreSQL is provided by RDS.
    docker compose --env-file .env -f docker-compose.prod.yml ps
    ```
 
-The API is then available at `http://<elastic-ip>/` through the Gateway.
+Depois, a API estará disponível em `http://<elastic-ip>/` pelo Gateway.
 
-## Updates and operations
+## Atualizações e operação
 
 ```bash
 bash deploy/update.sh
@@ -67,7 +69,11 @@ docker compose --env-file .env -f docker-compose.prod.yml logs -f gateway
 docker compose --env-file .env -f docker-compose.prod.yml restart cadastral
 ```
 
-Uploads are stored at `/opt/imovato/data/uploads`. Both services use PostgreSQL on
-the RDS endpoint configured in `.env`, with separate `cadastral` and `transacional`
-schemas. RabbitMQ data remains under `/opt/imovato/data`. RDS backups/snapshots and
-EBS persistence are not substitutes for an application recovery procedure.
+As imagens ficam em `/opt/imovato/data/uploads`. Os dois serviços usam PostgreSQL no
+endpoint RDS configurado em `.env`, com os schemas `cadastral` e `transacional`.
+Os dados do RabbitMQ ficam em `/opt/imovato/data`. Backups/snapshots do RDS e a
+persistência do EBS não substituem um procedimento de recuperação testado.
+
+Para custos e redução da instância, faça snapshot do EBS, confirme swap e observe
+`free -h`/`docker stats` antes de mudar o tipo. Consulte também
+[`../docs/troubleshooting.md`](../docs/troubleshooting.md).
