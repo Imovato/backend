@@ -9,6 +9,7 @@ import com.unipampa.crud.sender.AccommodationSender;
 import com.unipampa.crud.service.AccommodationService;
 import com.unipampa.crud.service.ImageService;
 import jakarta.persistence.EntityNotFoundException;
+import jakarta.persistence.criteria.Predicate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -22,6 +23,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.*;
+import org.springframework.data.jpa.domain.Specification;
 
 @Service
 public class AccommodationServiceImpl implements AccommodationService {
@@ -89,23 +91,45 @@ public class AccommodationServiceImpl implements AccommodationService {
 				)
 				: filters;
 
-		List<Accommodation> results = propertyRepository.findByFilters(effectiveFilters);
-		if (!hasPriceFilters) {
-			return results;
-		}
+		Specification<Accommodation> specification = (root, query, criteriaBuilder) -> {
+			List<Predicate> predicates = new ArrayList<>();
+			predicates.add(criteriaBuilder.equal(root.get("stats"), AccommodationStats.AVAILABLE));
 
-		return results.stream()
-				.filter(accommodation -> accommodation.getPrice() != null)
-				.filter(accommodation -> {
-					int minCompare = filters.priceMin() == null
-							? 0
-							: accommodation.getPrice().compareTo(filters.priceMin());
-					int maxCompare = filters.priceMax() == null
-							? 0
-							: accommodation.getPrice().compareTo(filters.priceMax());
-					return minCompare >= 0 && maxCompare <= 0;
-				})
-				.toList();
+			if (effectiveFilters.city() != null && !effectiveFilters.city().isBlank()) {
+				predicates.add(criteriaBuilder.equal(root.get("city"), effectiveFilters.city()));
+			}
+			if (effectiveFilters.state() != null && !effectiveFilters.state().isBlank()) {
+				predicates.add(criteriaBuilder.equal(root.get("state"), effectiveFilters.state()));
+			}
+			if (effectiveFilters.neighborhood() != null && !effectiveFilters.neighborhood().isBlank()) {
+				predicates.add(criteriaBuilder.equal(root.get("neighborhood"), effectiveFilters.neighborhood()));
+			}
+			if (effectiveFilters.accommodationType() != null) {
+				predicates.add(criteriaBuilder.equal(root.get("type"), effectiveFilters.accommodationType()));
+			}
+			if (filters.priceMin() != null) {
+				predicates.add(criteriaBuilder.greaterThanOrEqualTo(root.get("price"), filters.priceMin()));
+			}
+			if (filters.priceMax() != null) {
+				predicates.add(criteriaBuilder.lessThanOrEqualTo(root.get("price"), filters.priceMax()));
+			}
+			if (effectiveFilters.maxOccupancyMin() != null) {
+				predicates.add(criteriaBuilder.greaterThanOrEqualTo(root.get("maxOccupancy"), effectiveFilters.maxOccupancyMin()));
+			}
+			if (effectiveFilters.allowsPets() != null) {
+				predicates.add(criteriaBuilder.equal(root.get("allowsPets"), effectiveFilters.allowsPets()));
+			}
+			if (effectiveFilters.allowsChildren() != null) {
+				predicates.add(criteriaBuilder.equal(root.get("allowsChildren"), effectiveFilters.allowsChildren()));
+			}
+			if (effectiveFilters.isSharedHosting() != null) {
+				predicates.add(criteriaBuilder.equal(root.get("isSharedHosting"), effectiveFilters.isSharedHosting()));
+			}
+
+			return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
+		};
+
+		return propertyRepository.findAll(specification);
 	}
 
 	@Override

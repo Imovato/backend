@@ -17,7 +17,7 @@ curl -fsSL https://get.docker.com | sudo sh
 sudo systemctl enable --now docker
 sudo usermod -aG docker "$USER" || true
 
-sudo mkdir -p "$APP_DIR" "$DATA_DIR/mongo" "$DATA_DIR/rabbitmq" "$DATA_DIR/uploads"
+sudo mkdir -p "$APP_DIR" "$DATA_DIR/rabbitmq" "$DATA_DIR/uploads"
 sudo chown -R "$USER":"$USER" "$APP_DIR" "$DATA_DIR"
 
 if [[ ! -d "$APP_DIR/.git" ]]; then

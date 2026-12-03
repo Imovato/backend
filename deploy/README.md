@@ -1,8 +1,8 @@
 # EC2 MVP deployment
 
 This deployment runs the complete backend on one EC2 instance with Docker Compose.
-Only the Gateway is published on port 80. MongoDB, MySQL, RabbitMQ, Eureka, Cadastral,
-and Transacional stay on the private Compose network.
+Only the Gateway is published on port 80. RabbitMQ, Eureka, Cadastral, and Transacional
+stay on the private Compose network; PostgreSQL is provided by RDS.
 
 ## First deployment
 
@@ -33,7 +33,23 @@ and Transacional stay on the private Compose network.
 
 4. Reconnect to the instance so the Docker group membership takes effect, then edit
    `/opt/imovato/app/.env` and replace every placeholder with a strong value.
-5. Start the stack:
+5. Create the two PostgreSQL schemas on RDS:
+
+   ```bash
+   sudo apt-get install -y postgresql-client
+   psql --host "$POSTGRES_HOST" --port 5432 \
+     --username "$POSTGRES_USER" --dbname "$POSTGRES_DB"
+   ```
+
+   ```sql
+   CREATE SCHEMA IF NOT EXISTS cadastral AUTHORIZATION imovato_admin;
+   CREATE SCHEMA IF NOT EXISTS transacional AUTHORIZATION imovato_admin;
+   \q
+   ```
+
+   Load the variables first with `set -a; source .env; set +a`.
+
+6. Start the stack:
 
    ```bash
    cd /opt/imovato/app
@@ -51,7 +67,7 @@ docker compose --env-file .env -f docker-compose.prod.yml logs -f gateway
 docker compose --env-file .env -f docker-compose.prod.yml restart cadastral
 ```
 
-Uploads and MongoDB data are stored at `/opt/imovato/data`. PostgreSQL runs on the
-RDS endpoint configured in `.env`; use RDS automated backups and snapshots for it.
-RabbitMQ data remains under `/opt/imovato/data`. EBS is persistent storage, but it is
-not a substitute for backups.
+Uploads are stored at `/opt/imovato/data/uploads`. Both services use PostgreSQL on
+the RDS endpoint configured in `.env`, with separate `cadastral` and `transacional`
+schemas. RabbitMQ data remains under `/opt/imovato/data`. RDS backups/snapshots and
+EBS persistence are not substitutes for an application recovery procedure.

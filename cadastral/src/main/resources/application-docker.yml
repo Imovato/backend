@@ -4,14 +4,18 @@ server:
 spring:
   application:
     name: cadastral
-  autoconfigure:
-    exclude:
-      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
-      - org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration
-  data:
-    mongodb:
-      uri: mongodb://${MONGO_USERNAME:un_user}:${MONGO_PASSWORD:un_user}@mongo:27017/cadastral?authSource=admin
-      auto-index-creation: true
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST}:${POSTGRES_PORT:5432}/${POSTGRES_DB:transacional}
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        default_schema: ${POSTGRES_SCHEMA_CADASTRAL:cadastral}
+        dialect: org.hibernate.dialect.PostgreSQLDialect
   rabbitmq:
     host: rabbitmq
     port: 5672

@@ -4,14 +4,6 @@ server:
 spring:
   application:
     name: discovery
-  data:
-    mongodb:
-      host: localhost
-      port: 27017
-      database: cadastral
-      username: un_user
-      password: un_user
-      auto-index-creation: true
 
 ead:
   serviceRegistry:

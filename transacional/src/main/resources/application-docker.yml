@@ -20,6 +20,7 @@ spring:
     show-sql: false
     properties:
       hibernate:
+        default_schema: ${POSTGRES_SCHEMA_TRANSACIONAL:transacional}
         dialect: org.hibernate.dialect.PostgreSQLDialect
   rabbitmq:
     host: rabbitmq

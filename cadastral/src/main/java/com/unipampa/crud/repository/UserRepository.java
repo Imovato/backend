@@ -2,11 +2,11 @@ package com.unipampa.crud.repository;
 
 import com.unipampa.crud.entities.User;
 import org.springframework.data.jpa.repository.EntityGraph;
-import org.springframework.data.mongodb.repository.MongoRepository;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;
 
-public interface UserRepository extends MongoRepository<User, String> {
+public interface UserRepository extends JpaRepository<User, String> {
 
     @EntityGraph(attributePaths = {"roles"}, type = EntityGraph.EntityGraphType.FETCH)
     Optional<User> findUserByEmail(String email);
@@ -20,6 +20,4 @@ public interface UserRepository extends MongoRepository<User, String> {
     @EntityGraph(attributePaths = {"roles"}, type = EntityGraph.EntityGraphType.FETCH)
     Optional<User> findByUserName(String username);
 
-    @EntityGraph(attributePaths = {"roles"}, type = EntityGraph.EntityGraphType.FETCH)
-    Optional<User> findById(String userId);
 }

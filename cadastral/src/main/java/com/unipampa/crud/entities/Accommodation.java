@@ -4,22 +4,36 @@ import com.unipampa.crud.enums.AccommodationStats;
 import com.unipampa.crud.enums.AccommodationType;
 import lombok.Builder;
 import lombok.Data;
-import org.springframework.data.mongodb.core.mapping.Document;
-
-import org.springframework.data.annotation.Id;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.UUID;
 
 @Builder
-@Document
+@Entity
+@Table(name = "accommodations", schema = "cadastral")
 @Data
 public class Accommodation {
 
     @Id
+    @Column(length = 36)
     private String id;
+    @Column(nullable = false)
     private String title;
     private String description;
     private BigDecimal price;
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "accommodation_images", schema = "cadastral", joinColumns = @JoinColumn(name = "accommodation_id"))
+    @Column(name = "image_url")
     private List<String> imagesUrls;
     private int roomCount;
     private int bathroomCount;
@@ -27,6 +41,8 @@ public class Accommodation {
     private boolean allowsChildren;
     private boolean isSharedHosting;
     private boolean isAuthorizedAnnouncement;
+    @Enumerated(EnumType.STRING)
+    @Column(length = 30)
     private AccommodationType type;
     private String city;
     private String neighborhood;
@@ -37,6 +53,15 @@ public class Accommodation {
     private int imageCount;
     private int maxOccupancy;
     private String hostId;
+    @Enumerated(EnumType.STRING)
+    @Column(length = 30)
     private AccommodationStats stats;
+
+    @jakarta.persistence.PrePersist
+    private void assignId() {
+        if (id == null || id.isBlank()) {
+            id = UUID.randomUUID().toString();
+        }
+    }
 
 }
