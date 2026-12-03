@@ -44,7 +44,7 @@ Pré-requisitos: Docker Desktop (Windows/macOS) ou Docker Engine + Compose plugi
 ```bash
 git clone https://github.com/Imovato/backend.git
 cd backend
-git switch feat/aws-gambiarra
+git switch develop
 cp .env.local.example .env.local
 docker compose --env-file .env.local -f docker-compose.local.yml up -d --build
 curl http://localhost:8080/cadastral/accommodations

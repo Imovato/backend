@@ -22,10 +22,14 @@ git --version
 ```bash
 git clone https://github.com/Imovato/backend.git
 cd backend
-git switch feat/aws-gambiarra
+git switch develop
 ```
 
-Se a branch ainda não existir localmente, use `git fetch origin feat/aws-gambiarra` antes do `git switch`.
+O ambiente local acompanha a branch `develop`, usada para desenvolvimento. Para criar uma alteração, crie uma branch própria a partir dela:
+
+```bash
+git switch -c feature/minha-alteracao
+```
 
 ## 3. Criar a configuração local
 

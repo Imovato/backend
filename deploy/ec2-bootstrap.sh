@@ -4,10 +4,20 @@ set -Eeuo pipefail
 APP_DIR="${APP_DIR:-/opt/imovato/app}"
 DATA_DIR="${DATA_DIR:-/opt/imovato/data}"
 REPOSITORY_URL="${REPOSITORY_URL:-}"
-REPOSITORY_BRANCH="${REPOSITORY_BRANCH:-feat/aws-gambiarra}"
 
 if [[ -z "$REPOSITORY_URL" ]]; then
   echo "REPOSITORY_URL must point to the backend Git repository" >&2
+  exit 1
+fi
+
+if [[ -d "$APP_DIR/.git" ]]; then
+  REPOSITORY_BRANCH="${REPOSITORY_BRANCH:-$(git -C "$APP_DIR" branch --show-current)}"
+else
+  REPOSITORY_BRANCH="${REPOSITORY_BRANCH:-main}"
+fi
+
+if [[ -z "$REPOSITORY_BRANCH" ]]; then
+  echo "REPOSITORY_BRANCH must identify the version to deploy" >&2
   exit 1
 fi
 

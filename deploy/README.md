@@ -22,11 +22,12 @@ rede privada do Compose; PostgreSQL é fornecido pelo RDS.
    ```bash
    sudo mkdir -p /opt/imovato
    sudo chown "$USER":"$USER" /opt/imovato
-   git clone --branch feat/aws-gambiarra --single-branch \
-     https://github.com/Imovato/backend.git /opt/imovato/app
+   export REPOSITORY_URL=https://github.com/Imovato/backend.git
+   export REPOSITORY_BRANCH="main"
+   git clone --branch "$REPOSITORY_BRANCH" --single-branch \
+     "$REPOSITORY_URL" /opt/imovato/app
    cd /opt/imovato/app
-   REPOSITORY_URL=https://github.com/Imovato/backend.git \
-   REPOSITORY_BRANCH=feat/aws-gambiarra \
+   REPOSITORY_URL="$REPOSITORY_URL" REPOSITORY_BRANCH="$REPOSITORY_BRANCH" \
      bash deploy/ec2-bootstrap.sh
    ```
 

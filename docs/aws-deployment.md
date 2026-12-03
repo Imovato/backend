@@ -4,7 +4,7 @@ O procedimento completo está em [`deploy/README.md`](../deploy/README.md). Este
 
 1. Crie uma EC2 Ubuntu, Elastic IP e Security Group com TCP 80 público e TCP 22 apenas para o seu IP.
 2. Crie um RDS PostgreSQL na mesma VPC da EC2, sem acesso público, liberando TCP 5432 somente para o Security Group da EC2.
-3. Na EC2, clone a branch `feat/aws-gambiarra` e execute `deploy/ec2-bootstrap.sh`.
+3. Na EC2, clone a branch `main` e execute `deploy/ec2-bootstrap.sh`.
 4. Preencha `/opt/imovato/app/.env` com endpoint, usuário, senha e banco do RDS.
 5. Crie os schemas `cadastral` e `transacional` no RDS.
 6. Suba `docker-compose.prod.yml` e valide com `docker compose ps` e `curl`.
