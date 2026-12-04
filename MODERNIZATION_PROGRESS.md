@@ -48,6 +48,7 @@ validation, while reproducible Maven Wrapper setup remains future work.
 | Standardize institutional Java package roots and source paths | `543aa4e`, `24d6a13`, `76e9ded`, `c42b797` | All services compile and tests report the new `br.edu.unipampa.imovato` packages |
 | Standardize Maven coordinates and institutional test email data | `13f973b` | Legacy package roots and placeholder domains are absent from tracked source |
 | Remove stale empty package directories and generated build output | `064a763` | No empty source package directories, legacy package declarations, or stale generated package metadata remain |
+| Scan and remove redundant Spring constructor autowiring | `a828854` | Maven/Javac warning-enabled compilation and all four test suites pass with no constructor `@Autowired` findings |
 
 ## Outstanding work
 
