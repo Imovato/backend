@@ -1,10 +1,12 @@
 package com.unipampa.crud.resources;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.unipampa.crud.config.security.SecurityUtil;
 import com.unipampa.crud.dto.UserDTO;
 import com.unipampa.crud.entities.Role;
 import com.unipampa.crud.entities.User;
 import com.unipampa.crud.enums.UserType;
+import com.unipampa.crud.mappers.UserMapper;
 import com.unipampa.crud.service.RoleService;
 import com.unipampa.crud.service.UserService;
 import com.unipampa.crud.validations.ValidationsSignup;
@@ -13,11 +15,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.HashSet;
 import java.util.List;
@@ -43,12 +47,17 @@ class UserResourceTest {
     @Mock
     private PasswordEncoder passwordEncoder;
 
+    @Mock
+    private UserMapper userMapper;
+
     @InjectMocks
     private UserResource userResource;
 
     private UserDTO userDto;
     private User user;
     private Role role;
+
+    private MockedStatic<SecurityUtil> securityUtil;
 
 
     private String email = "test@example.com";
@@ -71,6 +80,7 @@ class UserResourceTest {
         user = User.builder()
                 .userName("Cooper")
                 .email(email)
+                .type(UserType.ROLE_ADMINISTRATOR)
                 .roles(new HashSet<>())
                 .build();
 
@@ -80,7 +90,17 @@ class UserResourceTest {
         userResource.mapper = mapper;
         userResource.roleService = roleService;
         userResource.passwordEncoder = passwordEncoder;
+        ReflectionTestUtils.setField(userResource, "userMapper", userMapper);
 
+        securityUtil = mockStatic(SecurityUtil.class);
+        securityUtil.when(SecurityUtil::isAuthenticatedAdmin).thenReturn(true);
+        securityUtil.when(() -> SecurityUtil.isOwnerOrAdmin(anyString())).thenReturn(true);
+
+    }
+
+    @org.junit.jupiter.api.AfterEach
+    void tearDown() {
+        securityUtil.close();
     }
 
     @Test
@@ -188,6 +208,13 @@ class UserResourceTest {
     @Test
     void testUpdateUserSuccess() {
         when(userService.findById("1")).thenReturn(Optional.of(user));
+        doAnswer(invocation -> {
+            UserDTO dto = invocation.getArgument(0);
+            User target = invocation.getArgument(1);
+            target.setName(dto.name());
+            target.setEmail(dto.email());
+            return null;
+        }).when(userMapper).updateUserFromDto(userDto, user);
 
         ResponseEntity<Object> response = userResource.updateUser(userDto, "1");
 

@@ -110,22 +110,26 @@ class UserServiceImplTest {
     @Test
     void testDeleteSuccess() {
         String id = user.getId();
-        doNothing().when(userRepository).deleteById(id);
+        when(userRepository.findById(id)).thenReturn(Optional.of(user));
+        when(userRepository.save(user)).thenReturn(user);
 
         userService.delete(id);
 
-        verify(userRepository, times(1)).deleteById(id);
+        assertEquals(com.unipampa.crud.enums.UserStats.UNAVAILABLE, user.getStats());
+        verify(userRepository).save(user);
+        verify(userSender).sendMessage(user);
     }
 
     @Test
     void testDeleteThrowsException() {
         String id = user.getId();
-        doThrow(new RuntimeException("Deletion failed")).when(userRepository).deleteById(id);
+        when(userRepository.findById(id)).thenReturn(Optional.of(user));
+        doThrow(new RuntimeException("Deletion failed")).when(userRepository).save(user);
 
         RuntimeException exception = assertThrows(RuntimeException.class, () -> userService.delete(id));
 
         assertEquals("Deletion failed", exception.getMessage());
-        verify(userRepository, times(1)).deleteById(id);
+        verify(userRepository).save(user);
     }
 
 

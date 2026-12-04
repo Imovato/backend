@@ -92,23 +92,27 @@ class AccommodationServiceImplTest {
 
     @Test
     void testDeleteSuccess() {
-        doNothing().when(propertyRepository).deleteById(accommodation.getId());
+        when(propertyRepository.findById(accommodation.getId())).thenReturn(Optional.of(accommodation));
+        when(propertyRepository.save(accommodation)).thenReturn(accommodation);
 
         accommodationService.delete(accommodation.getId());
 
-        verify(propertyRepository, times(1)).deleteById(accommodation.getId());
+        assertEquals(com.unipampa.crud.enums.AccommodationStats.UNAVAILABLE, accommodation.getStats());
+        verify(propertyRepository).save(accommodation);
+        verify(accommodationSender).sendMessage(accommodation);
     }
 
     @Test
     void testDeleteWhenExceptionThrown() {
-        doThrow(new RuntimeException("Deletion failed")).when(propertyRepository).deleteById(accommodation.getId());
+        when(propertyRepository.findById(accommodation.getId())).thenReturn(Optional.of(accommodation));
+        doThrow(new RuntimeException("Deletion failed")).when(propertyRepository).save(accommodation);
 
         RuntimeException exception = assertThrows(RuntimeException.class, () -> {
             accommodationService.delete(accommodation.getId());
         });
 
         assertEquals("Deletion failed", exception.getMessage());
-        verify(propertyRepository, times(1)).deleteById(accommodation.getId());
+        verify(propertyRepository).save(accommodation);
     }
 
     @Test

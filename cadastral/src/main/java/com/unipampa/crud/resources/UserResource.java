@@ -35,7 +35,10 @@ import java.util.Optional;
 public class UserResource {
 
 	private static final String ROLE_NOT_FOUND = "Perfil de acesso não encontrado.";
-	private static final String USER_NOT_FOUND = "Usuário não encontrado para esse email!";
+	private static final String USER_NOT_FOUND_BY_EMAIL = "Usuário não encontrado para esse email!";
+	private static final String USER_NOT_FOUND_BY_ID = "Usuário não encontrado";
+	private static final String USER_NOT_FOUND_FOR_UPDATE = "usuário não encontrado para esse id, portanto não pode ser atualizado!";
+	private static final String USER_NOT_FOUND_FOR_DELETE = "Usuário não encontrado para esse id, portanto não pode ser deletado!";
 	private static final String USER_SAVED_SUCCESSFULLY_LOG = "Usuário salvo com sucesso, username: {}";
 	private static final String ACTION_NOT_AUTHORIZED = "Você não pode executar essa ação";
 
@@ -98,7 +101,7 @@ public class UserResource {
 	public ResponseEntity<Object> getUserByEmail(@PathVariable("email") String email) {
 		Optional<User> user = userService.findByEmail(email);
 		if (user.isEmpty()) {
-			return ResponseEntity.status(HttpStatus.NOT_FOUND).body(USER_NOT_FOUND);
+			return ResponseEntity.status(HttpStatus.NOT_FOUND).body(USER_NOT_FOUND_BY_EMAIL);
 		}
 //		userService.isOwnerOrAdmin(user);
 		return new ResponseEntity<>(user, HttpStatus.OK);
@@ -110,7 +113,7 @@ public class UserResource {
 	public ResponseEntity<Object> getUserById(@PathVariable("id") String id) {
 		Optional<User> user = userService.findById(id);
 		if (user.isEmpty()) {
-			return ResponseEntity.status(HttpStatus.NOT_FOUND).body(USER_NOT_FOUND);
+			return ResponseEntity.status(HttpStatus.NOT_FOUND).body(USER_NOT_FOUND_BY_ID);
 		}
 		userService.isOwnerOrAdmin(user);
 		return new ResponseEntity<>(user, HttpStatus.OK);
@@ -121,6 +124,9 @@ public class UserResource {
 	@Operation(summary = "Atualiza um usuario pelo id")
 	public ResponseEntity<Object> updateUser(@RequestBody  UserDTO userDTO, @PathVariable("id")String id) {
 		Optional<User> user = userService.findById(id);
+		if (user.isEmpty()) {
+			return ResponseEntity.status(HttpStatus.NOT_FOUND).body(USER_NOT_FOUND_FOR_UPDATE);
+		}
 		if (userDTO.type() != user.get().getType()) {
 			return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ACTION_NOT_AUTHORIZED);
 		}
@@ -136,6 +142,9 @@ public class UserResource {
 	@Operation(summary = "Remove um usuario pelo seu id")
 	public ResponseEntity<Object> deleteUser(@PathVariable("id") String id) {
 		Optional<User> user = userService.findById(id);
+		if (user.isEmpty()) {
+			return ResponseEntity.status(HttpStatus.NOT_FOUND).body(USER_NOT_FOUND_FOR_DELETE);
+		}
 		userService.isOwnerOrAdmin(user);
 		userService.delete(id);
 		return ResponseEntity.status(HttpStatus.OK).body("Usuário deletado!");
