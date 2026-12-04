@@ -166,19 +166,28 @@ class BookingServiceImplInviteTest {
         invite.setStatus(InviteStatus.PENDING);
         invite.setShareAmount(BigDecimal.valueOf(500.00));
         invite.setDeadline(LocalDateTime.now().plusDays(3));
+        invite.setCreatedAt(LocalDateTime.now());
+
+        BookingInvite duplicateInvite = new BookingInvite();
+        duplicateInvite.setId(51L);
+        duplicateInvite.setGuest(guest);
+        duplicateInvite.setStatus(InviteStatus.ACCEPTED);
+        duplicateInvite.setShareAmount(BigDecimal.valueOf(500.00));
+        duplicateInvite.setDeadline(LocalDateTime.now().plusDays(3));
+        duplicateInvite.setCreatedAt(LocalDateTime.now().plusSeconds(1));
 
         when(bookingRepository.existsById(10L)).thenReturn(true);
-        when(bookingInviteRepository.findByBooking_Id(10L)).thenReturn(List.of(invite));
+        when(bookingInviteRepository.findByBooking_Id(10L)).thenReturn(List.of(invite, duplicateInvite));
 
         List<BookingInviteResponseDto> responses = service.getBookingInvites(10L);
 
         assertThat(responses).hasSize(1);
-        assertThat(responses.getFirst().inviteId()).isEqualTo("50");
+        assertThat(responses.getFirst().inviteId()).isEqualTo("51");
         assertThat(responses.getFirst().bookingId()).isEqualTo("10");
         assertThat(responses.getFirst().guestId()).isEqualTo("guest-1");
         assertThat(responses.getFirst().guestName()).isEqualTo("Ana Souza");
         assertThat(responses.getFirst().guestEmail()).isEqualTo("ana@example.com");
-        assertThat(responses.getFirst().status()).isEqualTo(InviteStatus.PENDING);
+        assertThat(responses.getFirst().status()).isEqualTo(InviteStatus.ACCEPTED);
     }
 }
 

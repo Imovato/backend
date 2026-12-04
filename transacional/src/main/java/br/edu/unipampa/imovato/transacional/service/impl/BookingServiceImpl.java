@@ -42,6 +42,8 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -316,7 +318,11 @@ public class BookingServiceImpl implements BookingService {
         int totalGuests = booking.getGuests() == null ? 0 : booking.getGuests().size();
         BigDecimal shareAmount = calculateShareAmount(booking.getAccommodation(), totalGuests);
 
-        BookingInvite invite = new BookingInvite();
+        List<BookingInvite> existingInvites = bookingInviteRepository
+                .findByBooking_IdAndGuest_Id(bookingId, request.guestId());
+        BookingInvite invite = existingInvites == null || existingInvites.isEmpty()
+                ? new BookingInvite()
+                : existingInvites.get(existingInvites.size() - 1);
         invite.setBooking(booking);
         invite.setGuest(guest);
         invite.setStatus(InviteStatus.PENDING);
@@ -344,7 +350,16 @@ public class BookingServiceImpl implements BookingService {
             throw new InviteNotFoundException("Reserva não encontrada");
         }
 
-        return bookingInviteRepository.findByBooking_Id(bookingId).stream()
+        Map<String, BookingInvite> invitesByGuest = new LinkedHashMap<>();
+        for (BookingInvite invite : bookingInviteRepository.findByBooking_Id(bookingId)) {
+            String guestId = invite.getGuest().getId();
+            BookingInvite current = invitesByGuest.get(guestId);
+            if (current == null || isNewer(invite, current)) {
+                invitesByGuest.put(guestId, invite);
+            }
+        }
+
+        return invitesByGuest.values().stream()
                 .map(invite -> new BookingInviteResponseDto(
                         String.valueOf(invite.getId()),
                         String.valueOf(bookingId),
@@ -356,6 +371,14 @@ public class BookingServiceImpl implements BookingService {
                         invite.getDeadline()
                 ))
                 .toList();
+    }
+
+    private boolean isNewer(BookingInvite candidate, BookingInvite current) {
+        if (candidate.getCreatedAt() == null) {
+            return false;
+        }
+        return current.getCreatedAt() == null
+                || candidate.getCreatedAt().isAfter(current.getCreatedAt());
     }
 
     private boolean isColiving(AccommodationDetailsDto details) {
@@ -437,7 +460,9 @@ class InviteServiceImpl implements InviteService {
     @Override
     public List<InvitePendingResponseDto> listPendingInvites() {
         String guestId = SecurityUtil.getAuthenticatedUserId();
-        List<BookingInvite> invites = bookingInviteRepository.findByGuest_IdAndStatus(guestId, InviteStatus.PENDING);
+        List<BookingInvite> invites = bookingInviteRepository
+                .findByGuest_IdAndStatusAndBooking_StatusReservationNot(
+                        guestId, InviteStatus.PENDING, StatusReservation.CANCELED);
         if (invites == null || invites.isEmpty()) {
             return Collections.emptyList();
         }
