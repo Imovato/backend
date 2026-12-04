@@ -1,4 +1,4 @@
-package com.example.discovery.config;
+package br.edu.unipampa.imovato.discovery.config;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
