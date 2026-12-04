@@ -76,6 +76,9 @@ is disabled by default.
 - Add repeatable repository scans for sensitive logging and tracked secrets.
 - Run all backend test suites and review the complete diff.
 
+Status: completed. The repeatable scan is available at
+`tool/security_scan.sh`.
+
 ## Validation
 
 Use the repository Java 25 runtime when available:
@@ -91,7 +94,9 @@ verify that no unrelated worktree changes are staged.
 
 The Sonar token previously committed in `application-dev.yml` must be revoked
 and replaced outside the repository. Any database, messaging, Eureka, or JWT
-credentials reused from tracked configuration must also be rotated.
+credentials reused from tracked configuration must also be rotated. The
+administrator credentials previously stored in the tracked cadastral `.env`
+file must also be rotated if they were used.
 
 ## Commit sequence
 
@@ -101,3 +106,14 @@ credentials reused from tracked configuration must also be rotated.
 4. `fix(cadastral): return sanitized user response DTOs`
 5. `fix(config): remove committed credentials and unsafe secret defaults`
 6. `test(backend): add security regression checks`
+
+## Final verification
+
+```bash
+./tool/security_scan.sh
+```
+
+The cadastral suite passed 72 tests from a clean temporary copy, the
+transacional suite passed 10 tests, and the new password serialization tests
+passed 3 tests. The standard forked cadastral Surefire run remains unreliable
+in this environment; in-process execution with `-DforkCount=0` was used.

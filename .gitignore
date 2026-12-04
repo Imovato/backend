@@ -3,6 +3,7 @@ transacional/tmpjar/
 .vscode/
 .local-data/
 .env.local
+.env
 
 *.idea
 
