@@ -22,6 +22,8 @@ public interface AccommodationService {
 
 	boolean existsByCodAddressAndNumber(String codeAddress, int number);
 
+	boolean existsByCodAddressAndNumberAndIdNot(String codeAddress, int number, String id);
+
 	void validateAuthorizationUser(Optional<Accommodation> accommodation);
 
 }

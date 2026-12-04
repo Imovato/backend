@@ -90,6 +90,11 @@ public class AccommodationServiceImpl implements AccommodationService {
 	}
 
 	@Override
+	public boolean existsByCodAddressAndNumberAndIdNot(String codeAddress, int number, String id) {
+		return propertyRepository.existsByZipCodeAndStreetNumberAndIdNot(codeAddress, number, id);
+	}
+
+	@Override
 	public Optional<Accommodation> findById(String id) {
 		return propertyRepository.findById(id);
 	}
