@@ -19,12 +19,14 @@ microservices. Each related change must be validated and committed separately.
 
 ## Validation environment limitation
 
-The default `java` command reports JDK 17, while the Maven projects require
-Java 21. JDK 25 is installed at `/usr/lib/jvm/java-25-openjdk`, but Maven is not
-installed. Only `gateway` currently contains Maven Wrapper scripts, and its
-`gateway/.mvn/wrapper/maven-wrapper.properties` file is missing. A complete
-compile and test baseline must be repeated after a supported JDK and
-reproducible Maven Wrapper execution are available.
+The default `java` command reports JDK 17. JDK 25 is installed at
+`/usr/lib/jvm/java-25-openjdk`, but it is not suitable for this project because
+the current Lombok version is incompatible with it. Validation is now performed
+with a temporary Temurin JDK 21 at `/tmp/imovato-temurin21` and Maven 3.9.9 at
+`/tmp/apache-maven-3.9.9`. Only `gateway` currently contains Maven Wrapper
+scripts, and its `gateway/.mvn/wrapper/maven-wrapper.properties` file is
+missing. A supported JDK 21 baseline is therefore available for local
+validation, while reproducible Maven Wrapper setup remains future work.
 
 ## Completed tasks
 
@@ -39,13 +41,16 @@ reproducible Maven Wrapper execution are available.
 | Translate internal booking resource identifiers | `73b6330` | External `/forcar/cancelamento/{idReserva}` path preserved; diff checked; full build blocked by JDK/Maven availability |
 | Remove unused imports from `BookingResource` | `594e0ba` | Static reference review and diff check passed; full build blocked by JDK/Maven availability |
 | Remove duplicate `UserService` injection | `6e4332b` | Diff check passed; constructor injection retained; full build blocked by JDK/Maven availability |
+| Restore the missing booking `UserService` import and pin JaCoCo versions | `9778006`, `1f4362c` | Warning-enabled compilation passes on JDK 21 |
+| Align invite and repository test fixtures | `f3bd7ef`, `9a4ebbf` | Transaction and repository tests pass on JDK 21 |
+| Align cadastral service/resource contracts and tests | `8752913` | Cadastral test suite passes: 67 tests, 0 failures, 0 errors |
+| Remove framework test warnings and disable unavailable Eureka test registration | `65f6aad` | Gateway and discovery smoke tests pass without framework warning output |
 
 ## Outstanding work
 
-- Establish JDK 21 and Maven Wrapper validation for every service.
 - Restore or generate a valid Maven Wrapper configuration for every service.
 - Normalize Maven dependency declarations.
-- Remediate warnings and console output.
+- Continue source-language cleanup for remaining Portuguese identifiers/comments.
 - Add regression coverage before high-risk service refactoring.
 - Standardize source code and comments in English.
 - Evaluate a coordinated future JDK baseline update.
