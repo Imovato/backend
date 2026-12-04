@@ -6,6 +6,7 @@ import br.edu.unipampa.imovato.cadastral.dto.UserDTO;
 import br.edu.unipampa.imovato.cadastral.dto.AdminPasswordResetDTO;
 import br.edu.unipampa.imovato.cadastral.dto.AdminUserResponseDTO;
 import br.edu.unipampa.imovato.cadastral.dto.AdminUserUpdateDTO;
+import br.edu.unipampa.imovato.cadastral.dto.UserResponseDTO;
 import br.edu.unipampa.imovato.cadastral.entities.Role;
 import br.edu.unipampa.imovato.cadastral.entities.User;
 import br.edu.unipampa.imovato.cadastral.enums.UserStats;
@@ -86,13 +87,13 @@ public class UserResource {
 	@PreAuthorize( "hasRole('ADMINISTRATOR')" )
 	@GetMapping
 	@Operation(summary = "Retorna todos os usuários cadastrados")
-	public ResponseEntity<Page<User>> getAllUsers(
+	public ResponseEntity<Page<UserResponseDTO>> getAllUsers(
 			@PageableDefault(page = 0, size = 3, direction = Sort.Direction.ASC) Pageable pageable) {
 		Page<User> users = userService.findAll(pageable);
 		if (!SecurityUtil.isAuthenticatedAdmin()) {
 			return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Page.empty());
 		}
-		return ResponseEntity.status(HttpStatus.OK).body(users);
+		return ResponseEntity.status(HttpStatus.OK).body(users.map(this::toResponse));
 	}
 
 	@PreAuthorize( "hasAnyRole('ADMINISTRATOR', 'HOST', 'GUEST')" )
@@ -104,7 +105,7 @@ public class UserResource {
 			return ResponseEntity.status(HttpStatus.NOT_FOUND).body(USER_NOT_FOUND_BY_EMAIL);
 		}
 //		userService.isOwnerOrAdmin(user);
-		return new ResponseEntity<>(user, HttpStatus.OK);
+		return new ResponseEntity<>(user.map(this::toResponse), HttpStatus.OK);
 	}
 
 	@PreAuthorize( "hasAnyRole('ADMINISTRATOR', 'HOST', 'GUEST')" )
@@ -116,7 +117,7 @@ public class UserResource {
 			return ResponseEntity.status(HttpStatus.NOT_FOUND).body(USER_NOT_FOUND_BY_ID);
 		}
 		userService.isOwnerOrAdmin(user);
-		return new ResponseEntity<>(user, HttpStatus.OK);
+		return new ResponseEntity<>(user.map(this::toResponse), HttpStatus.OK);
 	}
 
 	@PreAuthorize( "hasAnyRole('ADMINISTRATOR', 'HOST', 'GUEST')" )
@@ -133,8 +134,9 @@ public class UserResource {
 		userService.isOwnerOrAdmin(user);
 		var userModel = user.get();
 		userMapper.updateUserFromDto(userDTO, userModel);
+		userModel.setPassword(passwordEncoder.encode(userDTO.password()));
 		userService.save(userModel);
-		return new ResponseEntity<>(userModel, HttpStatus.OK);
+		return new ResponseEntity<>(toResponse(userModel), HttpStatus.OK);
 	}
 
 	@PreAuthorize( "hasAnyRole('ADMINISTRATOR', 'HOST', 'GUEST')" )
@@ -249,6 +251,12 @@ public class UserResource {
 
 	private AdminUserResponseDTO toAdminResponse(User user) {
 		return new AdminUserResponseDTO(
+				user.getId(), user.getEmail(), user.getName(), user.getUserName(), user.getCpf(),
+				user.getType(), user.getStats(), user.getCreationDate(), user.getLastUpdateDate());
+	}
+
+	private UserResponseDTO toResponse(User user) {
+		return new UserResponseDTO(
 				user.getId(), user.getEmail(), user.getName(), user.getUserName(), user.getCpf(),
 				user.getType(), user.getStats(), user.getCreationDate(), user.getLastUpdateDate());
 	}

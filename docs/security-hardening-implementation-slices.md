@@ -55,6 +55,10 @@ Status: completed. `SensitiveDataSerializationTest` passes all 3 tests.
 - Return explicit response DTOs containing only approved fields.
 - Preserve password-bearing DTOs only for write/authentication requests.
 
+Status: completed. `UserResourceTest` passes all 12 tests from a clean
+temporary module copy. User read/update responses now use a sanitized DTO, and
+the regular user update path re-encodes the submitted password before saving.
+
 ### Slice 4 — Configuration hygiene
 
 - Remove tracked tokens and hardcoded credentials.

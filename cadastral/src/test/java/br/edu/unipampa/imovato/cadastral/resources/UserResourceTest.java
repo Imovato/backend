@@ -3,6 +3,7 @@ package br.edu.unipampa.imovato.cadastral.resources;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import br.edu.unipampa.imovato.cadastral.config.security.SecurityUtil;
 import br.edu.unipampa.imovato.cadastral.dto.UserDTO;
+import br.edu.unipampa.imovato.cadastral.dto.UserResponseDTO;
 import br.edu.unipampa.imovato.cadastral.entities.Role;
 import br.edu.unipampa.imovato.cadastral.entities.User;
 import br.edu.unipampa.imovato.cadastral.enums.UserType;
@@ -137,10 +138,10 @@ class UserResourceTest {
         Page<User> userPage = new PageImpl<>(userList, pageable, userList.size());
         when(userService.findAll(pageable)).thenReturn(userPage);
 
-        ResponseEntity<Page<User>> response = userResource.getAllUsers(pageable);
+		ResponseEntity<Page<UserResponseDTO>> response = userResource.getAllUsers(pageable);
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertEquals(userPage, response.getBody());
+		assertEquals(2, response.getBody().getTotalElements());
         verify(userService, times(1)).findAll(pageable);
     }
 
@@ -163,10 +164,10 @@ class UserResourceTest {
         ResponseEntity<Object> response = userResource.getUserByEmail(email);
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
-        Optional<User> responseBody = (Optional<User>) response.getBody();
+		Optional<UserResponseDTO> responseBody = (Optional<UserResponseDTO>) response.getBody();
         assertNotNull(responseBody);
         assertTrue(responseBody.isPresent());
-        assertEquals(email, responseBody.get().getEmail());
+		assertEquals(email, responseBody.get().email());
     }
 
     @Test
@@ -191,9 +192,9 @@ class UserResourceTest {
         assertTrue(responseBody instanceof Optional<?>);
 
         @SuppressWarnings("unchecked")
-        Optional<User> returnedUser = (Optional<User>) responseBody;
+		Optional<UserResponseDTO> returnedUser = (Optional<UserResponseDTO>) responseBody;
         assertTrue(returnedUser.isPresent());
-        assertEquals("test@unipampa.edu.br", returnedUser.get().getEmail());
+		assertEquals("test@unipampa.edu.br", returnedUser.get().email());
     }
 
     @Test
@@ -209,6 +210,7 @@ class UserResourceTest {
     @Test
     void testUpdateUserSuccess() {
         when(userService.findById("1")).thenReturn(Optional.of(user));
+		when(passwordEncoder.encode("123456")).thenReturn("encodedPassword");
         doAnswer(invocation -> {
             UserDTO dto = invocation.getArgument(0);
             User target = invocation.getArgument(1);
@@ -223,6 +225,7 @@ class UserResourceTest {
         verify(userService).save(user);
         assertEquals("Cooper", user.getName());
         assertEquals("cooper@unipampa.edu.br", user.getEmail());
+		assertEquals("encodedPassword", user.getPassword());
     }
 
     @Test
