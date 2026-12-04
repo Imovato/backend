@@ -330,6 +330,8 @@ public class BookingServiceImpl implements BookingService {
                 String.valueOf(savedInvite.getId()),
                 String.valueOf(booking.getId()),
                 guest.getId(),
+                guest.getName(),
+                guest.getEmail(),
                 savedInvite.getStatus(),
                 savedInvite.getShareAmount(),
                 savedInvite.getDeadline()
@@ -347,6 +349,8 @@ public class BookingServiceImpl implements BookingService {
                         String.valueOf(invite.getId()),
                         String.valueOf(bookingId),
                         invite.getGuest().getId(),
+                        invite.getGuest().getName(),
+                        invite.getGuest().getEmail(),
                         invite.getStatus(),
                         invite.getShareAmount(),
                         invite.getDeadline()

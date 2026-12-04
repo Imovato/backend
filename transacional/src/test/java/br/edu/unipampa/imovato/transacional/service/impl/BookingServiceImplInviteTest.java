@@ -59,6 +59,8 @@ class BookingServiceImplInviteTest {
 
         User guest = new User();
         guest.setId("guest-1");
+        guest.setName("Ana Souza");
+        guest.setEmail("ana@example.com");
 
         GuestBooking existingGuest = new GuestBooking();
         existingGuest.setGuest(guest);
@@ -156,6 +158,8 @@ class BookingServiceImplInviteTest {
 
         User guest = new User();
         guest.setId("guest-1");
+        guest.setName("Ana Souza");
+        guest.setEmail("ana@example.com");
         BookingInvite invite = new BookingInvite();
         invite.setId(50L);
         invite.setGuest(guest);
@@ -172,6 +176,8 @@ class BookingServiceImplInviteTest {
         assertThat(responses.getFirst().inviteId()).isEqualTo("50");
         assertThat(responses.getFirst().bookingId()).isEqualTo("10");
         assertThat(responses.getFirst().guestId()).isEqualTo("guest-1");
+        assertThat(responses.getFirst().guestName()).isEqualTo("Ana Souza");
+        assertThat(responses.getFirst().guestEmail()).isEqualTo("ana@example.com");
         assertThat(responses.getFirst().status()).isEqualTo(InviteStatus.PENDING);
     }
 }
