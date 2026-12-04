@@ -10,11 +10,13 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.beans.factory.annotation.Value;
+import lombok.extern.slf4j.Slf4j;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Configuration
+@Slf4j
 public class DatabaseInitializer implements CommandLineRunner {
 
     private final RoleRepository roleRepository;
@@ -88,7 +90,7 @@ public class DatabaseInitializer implements CommandLineRunner {
         user.getRoles().add(administratorRole);
         userRepository.save(user);
 
-        System.out.println("Administrator bootstrap completed for " + adminEmail);
+		log.info("Administrator bootstrap completed");
     }
 
     private void requireValue(String name, String value) {

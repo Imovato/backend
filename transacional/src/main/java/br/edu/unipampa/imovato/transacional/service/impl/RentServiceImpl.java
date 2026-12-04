@@ -61,7 +61,7 @@ public class RentServiceImpl implements RentService {
 
         if (!notPayed.isEmpty()) {
 			log.info("{}", GUESTS_HAS_NO_PAYED);
-			notPayed.forEach(e -> log.info("{}{}", GUEST_PAYMENT_MISSING, e.getGuest().getName()));
+			log.info("{} count={}", GUEST_PAYMENT_MISSING, notPayed.size());
             throw new RuntimeException(CHECKIN_NOT_ALLOWED_FOR_NOT_PAYING);
         }
     }

@@ -48,7 +48,7 @@ public class ExpiredReservationCancellationScheduler {
 					StatusAccommodation.AVAILABLE
 			);
 
-			log.info("Reservation {} was canceled because payment expired.", reservation.getId());
+			log.info("Reservation canceled because payment expired");
         }
     }
 }

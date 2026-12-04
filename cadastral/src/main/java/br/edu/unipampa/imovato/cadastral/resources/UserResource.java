@@ -41,7 +41,7 @@ public class UserResource {
 	private static final String USER_NOT_FOUND_BY_ID = "Usuário não encontrado";
 	private static final String USER_NOT_FOUND_FOR_UPDATE = "usuário não encontrado para esse id, portanto não pode ser atualizado!";
 	private static final String USER_NOT_FOUND_FOR_DELETE = "Usuário não encontrado para esse id, portanto não pode ser deletado!";
-	private static final String USER_SAVED_SUCCESSFULLY_LOG = "Usuário salvo com sucesso, username: {}";
+	private static final String USER_SAVED_SUCCESSFULLY_LOG = "Usuário salvo com sucesso";
 	private static final String ACTION_NOT_AUTHORIZED = "Você não pode executar essa ação";
 	private static final String USER_NOT_FOUND = "Usuário não encontrado";
 
@@ -78,7 +78,7 @@ public class UserResource {
 		user.getRoles().add(role);
 		user.setStats(UserStats.AVAILABLE);
 		userService.save(user);
-		log.info(USER_SAVED_SUCCESSFULLY_LOG, user.getUserName());
+		log.info(USER_SAVED_SUCCESSFULLY_LOG);
 		return new ResponseEntity<>(HttpStatus.CREATED);
 	}
 

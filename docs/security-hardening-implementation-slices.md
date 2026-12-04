@@ -34,6 +34,12 @@ these commits.
 - Replace direct console output with safe structured logging.
 - Add focused regression coverage or static checks for sensitive log content.
 
+Status: completed. Cadastral passed 69 tests in-process; transacional passed
+10 tests. Java 25 compilation and the sensitive-value scan passed. The normal
+forked cadastral Surefire run remains unreliable in this environment (the
+forked JVM exited with code 134), so the cadastral suite was validated with
+`-DforkCount=0`.
+
 ### Slice 2 — Model stringification and serialization
 
 - Prevent password hashes from appearing in `User` and `UserDetailsImpl`

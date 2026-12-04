@@ -20,7 +20,7 @@ public class ValidateUserName implements ValidationsSignup {
     @Override
     public void validate(UserDTO userDto) {
         if (userService.existsByUserName(userDto.userName())) {
-            log.error("Username {} is already taken!", userDto.userName());
+			log.warn("Username registration rejected: username is already taken");
             throw new ValidateRegisterException("Username is already taken!");
         }
     }

@@ -49,15 +49,15 @@ public class JwtProvider {
             return true;
 
         } catch (SignatureException e) {
-            log.error("Invalid JWT signature: {}", e.getMessage());
+			log.debug("JWT validation failed: invalid signature");
         } catch (MalformedJwtException e) {
-            log.error("Invalid JWT token: {}", e.getMessage());
+			log.debug("JWT validation failed: malformed token");
         } catch (ExpiredJwtException e) {
-            log.error("JWT token is expired: {}", e.getMessage());
+			log.debug("JWT validation failed: expired token");
         } catch (UnsupportedJwtException e) {
-            log.error("JWT token is unsupported: {}", e.getMessage());
+			log.debug("JWT validation failed: unsupported token");
         } catch (IllegalArgumentException e) {
-            log.error("JWT claims string is empty: {}", e.getMessage());
+			log.debug("JWT validation failed: empty claims");
         }
         return false;
     }

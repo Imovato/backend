@@ -34,19 +34,19 @@ public class AccommodationClient {
         try {
             String authorization = resolveAuthorizationHeader();
             if (authorization != null && !authorization.isBlank()) {
-                LOGGER.info("Calling accommodation service with authorization header. accommodationId={}, url={}", accommodationId, url);
+				LOGGER.info("Calling accommodation service with authorization header");
             } else {
-                LOGGER.warn("Calling accommodation service without authorization header. accommodationId={}, url={}", accommodationId, url);
+				LOGGER.warn("Calling accommodation service without authorization header");
             }
             ResponseEntity<AccommodationDetailsDto> response = restClient.get()
                     .uri(url)
                     .headers(headers -> addAuthorizationHeader(headers, authorization))
                     .retrieve()
                     .toEntity(AccommodationDetailsDto.class);
-            LOGGER.info("Accommodation service response. accommodationId={}, status={}", accommodationId, response.getStatusCode());
+			LOGGER.info("Accommodation service response. status={}", response.getStatusCode());
             return response.getBody();
         } catch (RestClientException ex) {
-            LOGGER.error("Accommodation service call failed. accommodationId={}, url={}, message={}", accommodationId, url, ex.getMessage());
+			LOGGER.error("Accommodation service call failed: {}", ex.getClass().getSimpleName());
             return null;
         }
     }

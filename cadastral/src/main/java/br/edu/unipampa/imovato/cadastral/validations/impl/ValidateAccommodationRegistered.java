@@ -35,7 +35,7 @@ public class ValidateAccommodationRegistered implements ValidationsRegisterAccom
                         entity.codAddress(), entity.streetNumber(), currentId);
 
         if (entity.accommodationType().equals(AccommodationType.HOUSE) && alreadyRegistered) {
-            log.error("HOUSE {} is already registered!", entity.description());
+			log.warn("Accommodation registration rejected: house is already registered");
             throw new ValidateRegisterException("HOUSE is already registered!");
         }
 
