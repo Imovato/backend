@@ -30,7 +30,7 @@ class ValidateUserNameTest {
     @BeforeEach
     void setUp() {
         userDto = new UserDTO(
-                "cooper@example.com",
+                "cooper@unipampa.edu.br",
                 "Cooper",
                 "Cooper",
                 "123.456.789-00",

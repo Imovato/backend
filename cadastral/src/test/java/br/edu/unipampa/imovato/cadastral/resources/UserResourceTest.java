@@ -60,13 +60,13 @@ class UserResourceTest {
     private MockedStatic<SecurityUtil> securityUtil;
 
 
-    private String email = "test@example.com";
+    private String email = "test@unipampa.edu.br";
 
     @BeforeEach
     void setUp() {
 
         userDto = new UserDTO(
-                "cooper@example.com",
+                "cooper@unipampa.edu.br",
                 "Cooper",
                 "johnSnow",
                 "123.456.789-00",
@@ -193,7 +193,7 @@ class UserResourceTest {
         @SuppressWarnings("unchecked")
         Optional<User> returnedUser = (Optional<User>) responseBody;
         assertTrue(returnedUser.isPresent());
-        assertEquals("test@example.com", returnedUser.get().getEmail());
+        assertEquals("test@unipampa.edu.br", returnedUser.get().getEmail());
     }
 
     @Test
@@ -222,7 +222,7 @@ class UserResourceTest {
         assertEquals(HttpStatus.OK, response.getStatusCode());
         verify(userService).save(user);
         assertEquals("Cooper", user.getName());
-        assertEquals("cooper@example.com", user.getEmail());
+        assertEquals("cooper@unipampa.edu.br", user.getEmail());
     }
 
     @Test

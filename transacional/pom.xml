@@ -8,7 +8,7 @@
         <version>3.4.2</version>
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
-    <groupId>com.imovato</groupId>
+    <groupId>br.edu.unipampa.imovato</groupId>
     <artifactId>transacional</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <name>transacional</name>
