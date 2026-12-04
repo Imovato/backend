@@ -2,13 +2,11 @@ package br.edu.unipampa.imovato.transacional.client;
 
 import br.edu.unipampa.imovato.transacional.dto.AccommodationDetailsDto;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
@@ -20,12 +18,12 @@ public class AccommodationClient {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AccommodationClient.class);
 
-    private final RestTemplate restTemplate;
+    private final RestClient restClient;
     private final String baseUrl;
 
-    public AccommodationClient(RestTemplate restTemplate,
+    public AccommodationClient(RestClient restClient,
                                @Value("${external.accommodation.base-url:http://localhost:8080}") String baseUrl) {
-        this.restTemplate = restTemplate;
+        this.restClient = restClient;
         this.baseUrl = baseUrl;
     }
 
@@ -34,26 +32,28 @@ public class AccommodationClient {
                 ? baseUrl + "accommodations/" + accommodationId
                 : baseUrl + "/accommodations/" + accommodationId;
         try {
-            HttpHeaders headers = new HttpHeaders();
             String authorization = resolveAuthorizationHeader();
             if (authorization != null && !authorization.isBlank()) {
-                headers.set(HttpHeaders.AUTHORIZATION, authorization);
                 LOGGER.info("Calling accommodation service with authorization header. accommodationId={}, url={}", accommodationId, url);
             } else {
                 LOGGER.warn("Calling accommodation service without authorization header. accommodationId={}, url={}", accommodationId, url);
             }
-            HttpEntity<Void> entity = new HttpEntity<>(headers);
-            ResponseEntity<AccommodationDetailsDto> response = restTemplate.exchange(
-                    url,
-                    HttpMethod.GET,
-                    entity,
-                    AccommodationDetailsDto.class
-            );
+            ResponseEntity<AccommodationDetailsDto> response = restClient.get()
+                    .uri(url)
+                    .headers(headers -> addAuthorizationHeader(headers, authorization))
+                    .retrieve()
+                    .toEntity(AccommodationDetailsDto.class);
             LOGGER.info("Accommodation service response. accommodationId={}, status={}", accommodationId, response.getStatusCode());
             return response.getBody();
         } catch (RestClientException ex) {
             LOGGER.error("Accommodation service call failed. accommodationId={}, url={}, message={}", accommodationId, url, ex.getMessage());
             return null;
+        }
+    }
+
+    private void addAuthorizationHeader(HttpHeaders headers, String authorization) {
+        if (authorization != null && !authorization.isBlank()) {
+            headers.set(HttpHeaders.AUTHORIZATION, authorization);
         }
     }
 
