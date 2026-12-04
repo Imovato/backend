@@ -10,6 +10,10 @@ import br.edu.unipampa.imovato.transacional.dto.AccommodationDetailsDto;
 import br.edu.unipampa.imovato.transacional.dto.InvitePendingResponseDto;
 import br.edu.unipampa.imovato.transacional.dto.InviteRespondRequestDto;
 import br.edu.unipampa.imovato.transacional.dto.InviteRespondResponseDto;
+import br.edu.unipampa.imovato.transacional.dto.AdminBookingDetailDto;
+import br.edu.unipampa.imovato.transacional.dto.AdminBookingFilter;
+import br.edu.unipampa.imovato.transacional.dto.AdminBookingGuestDto;
+import br.edu.unipampa.imovato.transacional.dto.AdminBookingSummaryDto;
 import br.edu.unipampa.imovato.transacional.entities.Accommodation;
 import br.edu.unipampa.imovato.transacional.entities.GuestBooking;
 import br.edu.unipampa.imovato.transacional.entities.Booking;
@@ -37,6 +41,9 @@ import br.edu.unipampa.imovato.transacional.sender.AccommodationStatusSender;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -48,6 +55,7 @@ import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import jakarta.persistence.criteria.Predicate;
 
 @Service
 public class BookingServiceImpl implements BookingService {
@@ -114,6 +122,94 @@ public class BookingServiceImpl implements BookingService {
         String ownerId = request.guestIds() == null || request.guestIds().isEmpty()
                 ? null : request.guestIds().getFirst();
         return createBooking(request, ownerId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<AdminBookingSummaryDto> findForAdministration(AdminBookingFilter filter, Pageable pageable) {
+        Specification<Booking> specification = (root, query, builder) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            if (filter.status() != null) {
+                predicates.add(builder.equal(root.get("statusReservation"), filter.status()));
+            }
+            if (filter.accommodationId() != null && !filter.accommodationId().isBlank()) {
+                predicates.add(builder.equal(root.get("accommodation").get("id"), filter.accommodationId().trim()));
+            }
+            if (filter.ownerId() != null && !filter.ownerId().isBlank()) {
+                predicates.add(builder.equal(root.get("ownerId"), filter.ownerId().trim()));
+            }
+            if (filter.startDateFrom() != null) {
+                predicates.add(builder.greaterThanOrEqualTo(root.get("initialDate"), filter.startDateFrom()));
+            }
+            if (filter.startDateTo() != null) {
+                predicates.add(builder.lessThanOrEqualTo(root.get("initialDate"), filter.startDateTo()));
+            }
+            if (filter.endDateFrom() != null) {
+                predicates.add(builder.greaterThanOrEqualTo(root.get("endDate"), filter.endDateFrom()));
+            }
+            if (filter.endDateTo() != null) {
+                predicates.add(builder.lessThanOrEqualTo(root.get("endDate"), filter.endDateTo()));
+            }
+            return builder.and(predicates.toArray(new Predicate[0]));
+        };
+        return bookingRepository.findAll(specification, pageable).map(this::toAdminSummary);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public AdminBookingDetailDto getForAdministration(Long id) throws Exception {
+        Booking booking = getBookingById(id);
+        return toAdminDetail(booking);
+    }
+
+    private AdminBookingSummaryDto toAdminSummary(Booking booking) {
+        User owner = booking.getOwnerId() == null
+                ? null
+                : userRepository.findById(booking.getOwnerId()).orElse(null);
+        return new AdminBookingSummaryDto(
+                booking.getId(),
+                booking.getAccommodation().getId(),
+                booking.getOwnerId(),
+                owner == null ? null : owner.getName(),
+                owner == null ? null : owner.getEmail(),
+                booking.getStatusReservation(),
+                booking.getInitialDate(),
+                booking.getEndDate(),
+                booking.getCreationDate(),
+                booking.getExpiresDate(),
+                booking.getGuests() == null ? 0 : booking.getGuests().size()
+        );
+    }
+
+    private AdminBookingDetailDto toAdminDetail(Booking booking) {
+        AdminBookingSummaryDto summary = toAdminSummary(booking);
+        List<AdminBookingGuestDto> guests = booking.getGuests() == null
+                ? List.of()
+                : booking.getGuests().stream().map(this::toAdminGuest).toList();
+        return new AdminBookingDetailDto(
+                summary.id(),
+                summary.accommodationId(),
+                summary.ownerId(),
+                summary.ownerName(),
+                summary.ownerEmail(),
+                summary.status(),
+                summary.initialDate(),
+                summary.endDate(),
+                summary.creationDate(),
+                summary.expiresDate(),
+                guests
+        );
+    }
+
+    private AdminBookingGuestDto toAdminGuest(GuestBooking guestBooking) {
+        User guest = guestBooking.getGuest();
+        return new AdminBookingGuestDto(
+                guest.getId(),
+                guest.getName(),
+                guest.getEmail(),
+                guestBooking.isPaid(),
+                guestBooking.getPaymentDate()
+        );
     }
 
     @Override
