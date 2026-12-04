@@ -29,7 +29,7 @@ available.
 
 | Task | Commit | Validation |
 | --- | --- | --- |
-| Baseline and modernization tracking document | Pending | Repository inspection completed; runtime validation blocked by JDK/Maven availability |
+| Baseline and modernization tracking document | `d7ba830` | Repository inspection completed; runtime validation blocked by JDK/Maven availability |
 
 ## Outstanding work
 
