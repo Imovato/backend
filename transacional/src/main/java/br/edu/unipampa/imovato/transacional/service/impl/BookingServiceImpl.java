@@ -97,6 +97,7 @@ public class BookingServiceImpl implements BookingService {
         var booking = buildBooking(accommodation, request, guestsBooking);
 
         Booking savedBooking = bookingRepository.save(booking);
+        accommodationRepository.save(accommodation);
         accommodationStatusSender.sendStatusUpdate(
                 savedBooking.getAccommodation().getId(),
                 StatusAccommodation.UNAVAILABLE
@@ -183,8 +184,11 @@ public class BookingServiceImpl implements BookingService {
         Booking booking = getBookingById(id);
         booking.setStatusReservation(StatusReservation.CANCELED);
         Booking savedBooking = bookingRepository.save(booking);
+        Accommodation accommodation = savedBooking.getAccommodation();
+        accommodation.setStatus(StatusAccommodation.AVAILABLE);
+        accommodationRepository.save(accommodation);
         accommodationStatusSender.sendStatusUpdate(
-                savedBooking.getAccommodation().getId(),
+                accommodation.getId(),
                 StatusAccommodation.AVAILABLE
         );
         return savedBooking;
