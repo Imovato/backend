@@ -13,13 +13,13 @@ import java.util.List;
 
 @Component
 @Log4j2
-public class CancelamentoReservaScheduler {
+public class ExpiredReservationCancellationScheduler {
 
     @Autowired
     private BookingRepository repository;
 
     @Scheduled
-    public void cancelarReservasExpiradasPorFaltaDePagamentoNoPeriodo() {
+    public void cancelExpiredReservationsWithoutPayment() {
 
         LocalDateTime now = LocalDateTime.now();
         List<Booking> expires = repository.findByStatusReservationAndExpiresDateBefore(StatusReservation.WAITING_PAYMENT, now);
