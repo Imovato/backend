@@ -39,7 +39,6 @@ public class UserResource {
 	private static final String USER_SAVED_SUCCESSFULLY_LOG = "Usuário salvo com sucesso, username: {}";
 	private static final String ACTION_NOT_AUTHORIZED = "Você não pode executar essa ação";
 
-	@Autowired
 	private UserService userService;
 
 	@Autowired
