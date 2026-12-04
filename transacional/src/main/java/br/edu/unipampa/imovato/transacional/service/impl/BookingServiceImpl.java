@@ -332,6 +332,24 @@ public class BookingServiceImpl implements BookingService {
         );
     }
 
+    @Override
+    public List<BookingInviteResponseDto> getBookingInvites(Long bookingId) throws Exception {
+        if (!bookingRepository.existsById(bookingId)) {
+            throw new InviteNotFoundException("Reserva não encontrada");
+        }
+
+        return bookingInviteRepository.findByBooking_Id(bookingId).stream()
+                .map(invite -> new BookingInviteResponseDto(
+                        String.valueOf(invite.getId()),
+                        String.valueOf(bookingId),
+                        invite.getGuest().getId(),
+                        invite.getStatus(),
+                        invite.getShareAmount(),
+                        invite.getDeadline()
+                ))
+                .toList();
+    }
+
     private boolean isColiving(AccommodationDetailsDto details) {
         if (details == null) {
             return false;

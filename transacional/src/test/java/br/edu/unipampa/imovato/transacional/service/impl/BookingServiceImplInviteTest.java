@@ -145,5 +145,34 @@ class BookingServiceImplInviteTest {
                 .isInstanceOf(InviteConflictException.class)
                 .hasMessage("Este convite já foi respondido");
     }
+
+    @Test
+    void getBookingInvitesReturnsInviteResponses() throws Exception {
+        BookingRepository bookingRepository = Mockito.mock(BookingRepository.class);
+        BookingInviteRepository bookingInviteRepository = Mockito.mock(BookingInviteRepository.class);
+        BookingServiceImpl service = new BookingServiceImpl(
+                null, null, bookingRepository, null,
+                null, null, bookingInviteRepository, null);
+
+        User guest = new User();
+        guest.setId("guest-1");
+        BookingInvite invite = new BookingInvite();
+        invite.setId(50L);
+        invite.setGuest(guest);
+        invite.setStatus(InviteStatus.PENDING);
+        invite.setShareAmount(BigDecimal.valueOf(500.00));
+        invite.setDeadline(LocalDateTime.now().plusDays(3));
+
+        when(bookingRepository.existsById(10L)).thenReturn(true);
+        when(bookingInviteRepository.findByBooking_Id(10L)).thenReturn(List.of(invite));
+
+        List<BookingInviteResponseDto> responses = service.getBookingInvites(10L);
+
+        assertThat(responses).hasSize(1);
+        assertThat(responses.getFirst().inviteId()).isEqualTo("50");
+        assertThat(responses.getFirst().bookingId()).isEqualTo("10");
+        assertThat(responses.getFirst().guestId()).isEqualTo("guest-1");
+        assertThat(responses.getFirst().status()).isEqualTo(InviteStatus.PENDING);
+    }
 }
 
