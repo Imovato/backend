@@ -9,7 +9,6 @@ import br.edu.unipampa.imovato.cadastral.sender.AccommodationSender;
 import br.edu.unipampa.imovato.cadastral.service.AccommodationService;
 import br.edu.unipampa.imovato.cadastral.service.ImageService;
 import jakarta.persistence.EntityNotFoundException;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,7 +38,6 @@ public class AccommodationServiceImpl implements AccommodationService {
 	@Value("${app.uploads-dir}")
 	private String uploadsDir;
 
-	@Autowired
 	public AccommodationServiceImpl(AccommodationRepository repository, AccommodationSender sendMessage, ImageService imageService) {
 		this.propertyRepository = repository;
 		this.accommodationSender = sendMessage;

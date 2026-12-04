@@ -7,7 +7,6 @@ import br.edu.unipampa.imovato.cadastral.repository.UserRepository;
 import br.edu.unipampa.imovato.cadastral.sender.UserSender;
 import br.edu.unipampa.imovato.cadastral.service.UserService;
 import jakarta.persistence.EntityNotFoundException;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -26,7 +25,6 @@ public class UserServiceImpl implements UserService {
 	private UserRepository userRepository;
 	private UserSender userSender;
 
-	@Autowired
 	public UserServiceImpl(UserRepository repository, UserSender userSend) {
 		this.userRepository = repository;
 		this.userSender = userSend;

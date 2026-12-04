@@ -4,7 +4,6 @@ import br.edu.unipampa.imovato.transacional.dto.UserDto;
 import br.edu.unipampa.imovato.transacional.entities.User;
 import br.edu.unipampa.imovato.transacional.repository.UserRepository;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Component;
 
@@ -13,7 +12,6 @@ public class UserReceiver {
 
 	private UserRepository userRepository;
 	
-	@Autowired
 	public UserReceiver(UserRepository userRepository) {
 		this.userRepository = userRepository;
 	}
