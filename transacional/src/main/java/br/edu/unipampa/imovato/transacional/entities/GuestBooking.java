@@ -27,5 +27,7 @@ public class GuestBooking {
 
     private boolean isPaid;
     private LocalDateTime paymentDate;
+    private String paymentTransactionId;
+    private String paymentProvider;
 
 }

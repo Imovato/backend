@@ -12,6 +12,7 @@ import br.edu.unipampa.imovato.transacional.service.RentService;
 import br.edu.unipampa.imovato.transacional.dto.InviteRespondRequestDto;
 import br.edu.unipampa.imovato.transacional.dto.InviteRespondResponseDto;
 import br.edu.unipampa.imovato.transacional.service.InviteService;
+import br.edu.unipampa.imovato.transacional.config.security.UserDetailsImpl;
 import br.edu.unipampa.imovato.transacional.dto.InvitePendingResponseDto;
 import br.edu.unipampa.imovato.transacional.dto.GuestCountResponseDto;
 import io.swagger.v3.oas.annotations.Operation;
@@ -43,7 +44,8 @@ public class BookingResource {
     @PostMapping
     @Operation(summary = "Cria uma reserva para uma propriedade existente")
     public ResponseEntity<Booking> createBooking(@RequestBody BookingDto request, Authentication authentication) {
-        Booking response = bookingService.createBooking(request);
+        UserDetailsImpl principal = (UserDetailsImpl) authentication.getPrincipal();
+        Booking response = bookingService.createBooking(request, principal.getUserId());
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 

@@ -31,9 +31,12 @@ import br.edu.unipampa.imovato.transacional.repository.GuestBookingRepository;
 import br.edu.unipampa.imovato.transacional.service.BookingService;
 import br.edu.unipampa.imovato.transacional.service.UserService;
 import br.edu.unipampa.imovato.transacional.service.InviteService;
+import br.edu.unipampa.imovato.transacional.service.payment.PaymentGateway;
+import br.edu.unipampa.imovato.transacional.service.payment.PaymentGateway.PaymentStatus;
 import br.edu.unipampa.imovato.transacional.sender.AccommodationStatusSender;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -67,6 +70,29 @@ public class BookingServiceImpl implements BookingService {
     final AccommodationStatusSender accommodationStatusSender;
     BookingInviteRepository bookingInviteRepository;
     GuestBookingRepository guestBookingRepository;
+    private final PaymentGateway paymentGateway;
+
+    @Autowired
+    public BookingServiceImpl(
+            AccommodationRepository accommodationRepository,
+            UserRepository userRepository,
+            BookingRepository bookingRepository,
+            UserService userService,
+            AccommodationClient accommodationClient,
+            AccommodationStatusSender accommodationStatusSender,
+            BookingInviteRepository bookingInviteRepository,
+            GuestBookingRepository guestBookingRepository,
+            PaymentGateway paymentGateway) {
+        this.accommodationRepository = accommodationRepository;
+        this.userRepository = userRepository;
+        this.bookingRepository = bookingRepository;
+        this.userService = userService;
+        this.accommodationClient = accommodationClient;
+        this.accommodationStatusSender = accommodationStatusSender;
+        this.bookingInviteRepository = bookingInviteRepository;
+        this.guestBookingRepository = guestBookingRepository;
+        this.paymentGateway = paymentGateway;
+    }
 
     public BookingServiceImpl(
             AccommodationRepository accommodationRepository,
@@ -77,18 +103,21 @@ public class BookingServiceImpl implements BookingService {
             AccommodationStatusSender accommodationStatusSender,
             BookingInviteRepository bookingInviteRepository,
             GuestBookingRepository guestBookingRepository) {
-        this.accommodationRepository = accommodationRepository;
-        this.userRepository = userRepository;
-        this.bookingRepository = bookingRepository;
-        this.userService = userService;
-        this.accommodationClient = accommodationClient;
-        this.accommodationStatusSender = accommodationStatusSender;
-        this.bookingInviteRepository = bookingInviteRepository;
-        this.guestBookingRepository = guestBookingRepository;
+        this(accommodationRepository, userRepository, bookingRepository, userService,
+                accommodationClient, accommodationStatusSender, bookingInviteRepository,
+                guestBookingRepository, request -> new PaymentGateway.PaymentResult(
+                        "mock_" + java.util.UUID.randomUUID(), "mock", PaymentStatus.APPROVED));
     }
 
     @Override
     public Booking createBooking(BookingDto request) {
+        String ownerId = request.guestIds() == null || request.guestIds().isEmpty()
+                ? null : request.guestIds().getFirst();
+        return createBooking(request, ownerId);
+    }
+
+    @Override
+    public Booking createBooking(BookingDto request, String ownerId) {
         validateRentalTime(request);
         var accommodation = findAccommodation(request);
         validateAccommodationCapacity(request, accommodation);
@@ -97,6 +126,7 @@ public class BookingServiceImpl implements BookingService {
 
         var guestsBooking = buildGuestsForBooking(guests);
         var booking = buildBooking(accommodation, request, guestsBooking);
+        booking.setOwnerId(ownerId);
 
         Booking savedBooking = bookingRepository.save(booking);
         accommodationRepository.save(accommodation);
@@ -249,8 +279,18 @@ public class BookingServiceImpl implements BookingService {
             throw new Exception("Usuário já efetuou o pagamento.");
         }
 
+        BigDecimal amount = calculateShareAmount(
+                booking.getAccommodation(), booking.getGuests().size());
+        PaymentGateway.PaymentResult payment = paymentGateway.charge(
+                new PaymentGateway.PaymentRequest(String.valueOf(bookingId), userId, amount));
+        if (payment.status() != PaymentStatus.APPROVED) {
+            throw new Exception("Pagamento recusado pelo provedor.");
+        }
+
         guestBooking.setPaid(true);
         guestBooking.setPaymentDate(LocalDateTime.now());
+        guestBooking.setPaymentTransactionId(payment.transactionId());
+        guestBooking.setPaymentProvider(payment.provider());
 
         boolean allGuestsPaid = booking.getGuests().stream().allMatch(GuestBooking::isPaid);
         if (booking.getGuests().size() == 1 || allGuestsPaid) {
@@ -340,7 +380,9 @@ public class BookingServiceImpl implements BookingService {
                 guest.getEmail(),
                 savedInvite.getStatus(),
                 savedInvite.getShareAmount(),
-                savedInvite.getDeadline()
+                savedInvite.getDeadline(),
+                false,
+                false
         );
     }
 
@@ -359,18 +401,48 @@ public class BookingServiceImpl implements BookingService {
             }
         }
 
-        return invitesByGuest.values().stream()
-                .map(invite -> new BookingInviteResponseDto(
-                        String.valueOf(invite.getId()),
-                        String.valueOf(bookingId),
-                        invite.getGuest().getId(),
-                        invite.getGuest().getName(),
-                        invite.getGuest().getEmail(),
-                        invite.getStatus(),
-                        invite.getShareAmount(),
-                        invite.getDeadline()
-                ))
-                .toList();
+        Booking booking = bookingRepository.findById(bookingId).orElseThrow();
+        BigDecimal shareAmount = calculateShareAmount(
+                booking.getAccommodation(), booking.getGuests().size());
+        Map<String, BookingInviteResponseDto> participants = new LinkedHashMap<>();
+
+        for (GuestBooking participant : booking.getGuests()) {
+            User guest = participant.getGuest();
+            BookingInvite invite = invitesByGuest.get(guest.getId());
+            boolean owner = guest.getId().equals(booking.getOwnerId())
+                    || (booking.getOwnerId() == null && participants.isEmpty());
+            participants.put(guest.getId(), new BookingInviteResponseDto(
+                    invite == null ? null : String.valueOf(invite.getId()),
+                    String.valueOf(bookingId),
+                    guest.getId(),
+                    guest.getName(),
+                    guest.getEmail(),
+                    invite == null ? InviteStatus.ACCEPTED : invite.getStatus(),
+                    invite != null && invite.getShareAmount() != null
+                            ? invite.getShareAmount() : shareAmount,
+                    invite == null ? null : invite.getDeadline(),
+                    participant.isPaid(),
+                    owner
+            ));
+        }
+
+        for (BookingInvite invite : invitesByGuest.values()) {
+            User guest = invite.getGuest();
+            participants.putIfAbsent(guest.getId(), new BookingInviteResponseDto(
+                    String.valueOf(invite.getId()),
+                    String.valueOf(bookingId),
+                    guest.getId(),
+                    guest.getName(),
+                    guest.getEmail(),
+                    invite.getStatus(),
+                    invite.getShareAmount(),
+                    invite.getDeadline(),
+                    false,
+                    booking.getOwnerId() != null && guest.getId().equals(booking.getOwnerId())
+            ));
+        }
+
+        return participants.values().stream().toList();
     }
 
     private boolean isNewer(BookingInvite candidate, BookingInvite current) {

@@ -12,6 +12,8 @@ import java.util.List;
 public interface BookingService {
     Booking createBooking(BookingDto request);
 
+    Booking createBooking(BookingDto request, String ownerId);
+
     Booking getBookingById(Long id) throws Exception;
     Booking cancelBooking(Long id) throws Exception;
 
