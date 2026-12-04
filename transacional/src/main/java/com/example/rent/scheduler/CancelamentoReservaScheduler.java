@@ -3,6 +3,7 @@ package com.example.rent.scheduler;
 import com.example.rent.entities.Booking;
 import com.example.rent.enums.StatusReservation;
 import com.example.rent.repository.BookingRepository;
+import lombok.extern.log4j.Log4j2;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -11,6 +12,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @Component
+@Log4j2
 public class CancelamentoReservaScheduler {
 
     @Autowired
@@ -26,7 +28,7 @@ public class CancelamentoReservaScheduler {
             reservation.setStatusReservation(StatusReservation.CANCELED);
             repository.save(reservation);
 
-            System.out.println("Reserva " + reservation.getId() + " foi cancelada por expiração.");
+			log.info("Reservation {} was canceled because payment expired.", reservation.getId());
         }
     }
 }

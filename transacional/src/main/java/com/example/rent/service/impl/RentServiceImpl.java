@@ -60,8 +60,8 @@ public class RentServiceImpl implements RentService {
         List<GuestBooking> notPayed = guestsForBooking.stream().filter(e -> !e.isPaid()).toList();
 
         if (!notPayed.isEmpty()) {
-            System.out.println(GUESTS_HAS_NO_PAYED);
-            notPayed.stream().forEach(e -> System.out.println(GUEST_PAYMENT_MISSING + e.getGuest().getName()));
+			log.info("{}", GUESTS_HAS_NO_PAYED);
+			notPayed.forEach(e -> log.info("{}{}", GUEST_PAYMENT_MISSING, e.getGuest().getName()));
             throw new RuntimeException(CHECKIN_NOT_ALLOWED_FOR_NOT_PAYING);
         }
     }

@@ -51,7 +51,7 @@ public class AuthResource {
             log.error("Credenciais inválidas para: {}", loginDTO.email());
             return ResponseEntity.status(401).body(null);
         } catch (Exception e) {
-            System.out.println("🚨 Falha na autenticação: " + e.getClass().getSimpleName() + " - " + e.getMessage());
+			log.error("Authentication failed with unexpected error: {}", e.getClass().getSimpleName(), e);
             return ResponseEntity.status(401).body(null);
         }
 

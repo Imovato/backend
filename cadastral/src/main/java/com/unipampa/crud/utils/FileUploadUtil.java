@@ -16,8 +16,7 @@ public class FileUploadUtil {
       Path filePath = uploadPath.resolve(fileName);
       Files.copy(inputStream, filePath, StandardCopyOption.REPLACE_EXISTING);
     } catch (IOException ioe) {
-      log.info("Could not save image file.");
-      ioe.printStackTrace();
+      log.error("Could not save image file: {}", fileName, ioe);
     }
   }
 }
