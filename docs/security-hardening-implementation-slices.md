@@ -1,0 +1,86 @@
+# Backend Security Hardening Implementation Slices
+
+## Goal
+
+Prevent private credentials, password hashes, bearer tokens, and unnecessary
+personal data from being written to logs or returned by backend APIs. Changes
+are intentionally split into small, independently validated commits.
+
+The unrelated pre-existing `.bashrc` worktree change must not be included in
+these commits.
+
+## Risk inventory
+
+- Both JWT filters log `UserDetails`; the cadastral implementation includes a
+  password hash in its generated `toString()`.
+- JWT parsing logs exception messages, which may contain security-sensitive
+  token details.
+- User endpoints return JPA `User` entities directly, exposing persistence
+  fields unless serialization happens to exclude them.
+- Development configuration contains committed credentials and a committed
+  Sonar token.
+- Development SQL logging is enabled and can expose application data in logs.
+
+## Implementation slices
+
+### Slice 0 — Tracking document
+
+- Add this document and keep it updated after every completed slice.
+- Commit independently before production-code changes.
+
+### Slice 1 — Sensitive logging
+
+- Remove identity, password, token, and parser-detail logging.
+- Replace direct console output with safe structured logging.
+- Add focused regression coverage or static checks for sensitive log content.
+
+### Slice 2 — Model stringification and serialization
+
+- Prevent password hashes from appearing in `User` and `UserDetailsImpl`
+  string representations.
+- Add defense-in-depth JSON exclusion for password fields.
+- Add regression tests for string and JSON representations.
+
+### Slice 3 — Sanitized user API responses
+
+- Stop returning JPA `User` entities from user endpoints.
+- Return explicit response DTOs containing only approved fields.
+- Preserve password-bearing DTOs only for write/authentication requests.
+
+### Slice 4 — Configuration hygiene
+
+- Remove tracked tokens and hardcoded credentials.
+- Require environment-backed secrets for runtime configuration.
+- Remove unsafe JWT secret fallbacks and disable SQL logging by default.
+- Document credential revocation/rotation as an operational follow-up.
+
+### Slice 5 — Final regression checks
+
+- Add repeatable repository scans for sensitive logging and tracked secrets.
+- Run all backend test suites and review the complete diff.
+
+## Validation
+
+Use the repository Java 25 runtime when available:
+
+```bash
+JAVA_HOME=/usr/lib/jvm/java-25-openjdk mvn test
+```
+
+For every slice, also run `git diff --check`, inspect the slice-only diff, and
+verify that no unrelated worktree changes are staged.
+
+## Operational follow-up
+
+The Sonar token previously committed in `application-dev.yml` must be revoked
+and replaced outside the repository. Any database, messaging, Eureka, or JWT
+credentials reused from tracked configuration must also be rotated.
+
+## Commit sequence
+
+1. `docs(backend): define security hardening implementation slices`
+2. `fix(security): redact credentials and identity data from logs`
+3. `fix(cadastral): prevent password hashes from escaping model boundaries`
+4. `fix(cadastral): return sanitized user response DTOs`
+5. `fix(config): remove committed credentials and unsafe secret defaults`
+6. `test(backend): add security regression checks`
