@@ -109,7 +109,9 @@ class BookingServiceImplInviteTest {
     @Test
     void respondToInviteAcceptsPendingInvite() {
         BookingInviteRepository bookingInviteRepository = Mockito.mock(BookingInviteRepository.class);
-        InviteServiceImpl inviteService = new InviteServiceImpl(bookingInviteRepository);
+        InviteServiceImpl inviteService = new InviteServiceImpl(
+                bookingInviteRepository,
+                Mockito.mock(AccommodationClient.class));
 
         BookingInvite invite = new BookingInvite();
         invite.setId(99L);
@@ -127,7 +129,9 @@ class BookingServiceImplInviteTest {
     @Test
     void respondToInviteRejectsAlreadyAnsweredInvite() {
         BookingInviteRepository bookingInviteRepository = Mockito.mock(BookingInviteRepository.class);
-        InviteServiceImpl inviteService = new InviteServiceImpl(bookingInviteRepository);
+        InviteServiceImpl inviteService = new InviteServiceImpl(
+                bookingInviteRepository,
+                Mockito.mock(AccommodationClient.class));
 
         BookingInvite invite = new BookingInvite();
         invite.setId(100L);
