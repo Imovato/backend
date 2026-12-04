@@ -36,6 +36,7 @@ available.
 | Translate reservation scheduler identifiers | `15ecb43` | References searched and diff checked; full build blocked by JDK/Maven availability |
 | Correct internal `UserDetails` implementation naming | `c30f85a` | All references searched and diff checked; full build blocked by JDK/Maven availability |
 | Translate internal booking resource identifiers | `73b6330` | External `/forcar/cancelamento/{idReserva}` path preserved; diff checked; full build blocked by JDK/Maven availability |
+| Remove unused imports from `BookingResource` | `594e0ba` | Static reference review and diff check passed; full build blocked by JDK/Maven availability |
 
 ## Outstanding work
 
