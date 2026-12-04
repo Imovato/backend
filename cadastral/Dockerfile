@@ -1,5 +1,5 @@
 # ---------- stage 1: build ----------
-FROM maven:3.9.6-eclipse-temurin-21 AS build
+FROM maven:3.9-eclipse-temurin-25 AS build
 
 WORKDIR /app
 
@@ -15,7 +15,7 @@ RUN mvn -q clean package -DskipTests
 
 
 # ---------- stage 2: runtime ----------
-FROM eclipse-temurin:21-jre AS runtime
+FROM eclipse-temurin:25-jre AS runtime
 
 WORKDIR /app
 
