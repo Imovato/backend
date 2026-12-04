@@ -80,6 +80,11 @@ public class UserServiceImpl implements UserService {
 	}
 
 	@Override
+	public Page<User> findAllByEmail(String email, Pageable pageable) {
+		return userRepository.findByEmailContainingIgnoreCase(email, pageable);
+	}
+
+	@Override
 	public void isOwnerOrAdmin(Optional<User> user) {
 		if (!SecurityUtil.isOwnerOrAdmin(user.get().getId())) {
 			throw new AccessDeniedException(USER_NOT_AUTHORIZED);

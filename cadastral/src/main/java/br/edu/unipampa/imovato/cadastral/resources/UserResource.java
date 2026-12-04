@@ -154,8 +154,12 @@ public class UserResource {
 	@GetMapping("admin")
 	@Operation(summary = "Lista usuários para administração sem expor senhas")
 	public ResponseEntity<Page<AdminUserResponseDTO>> getAdminUsers(
+			@RequestParam(required = false, defaultValue = "") String email,
 			@PageableDefault(page = 0, size = 20, sort = "name", direction = Sort.Direction.ASC) Pageable pageable) {
-		Page<AdminUserResponseDTO> users = userService.findAll(pageable).map(this::toAdminResponse);
+		Page<User> userPage = email.isBlank()
+				? userService.findAll(pageable)
+				: userService.findAllByEmail(email.trim(), pageable);
+		Page<AdminUserResponseDTO> users = userPage.map(this::toAdminResponse);
 		return ResponseEntity.ok(users);
 	}
 

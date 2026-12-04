@@ -26,6 +26,8 @@ public interface UserService {
 
 	Page<User> findAll(Pageable pageable);
 
+	Page<User> findAllByEmail(String email, Pageable pageable);
+
 	void isOwnerOrAdmin(Optional<User> user);
 
 }
