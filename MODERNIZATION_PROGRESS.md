@@ -52,6 +52,7 @@ validation, while reproducible Maven Wrapper setup remains future work.
 | Resolve Spring Language Server injection and unused-code diagnostics | `282ef48` | All four services compile cleanly; all 77 tests pass; redundant constructor/field injection and reported unused imports/fields were removed |
 | Align all services with the Spring Boot 3.5 generation | `bba5cbb` | Boot 3.5.16 and Cloud 2025.0.3 compile on Java 21; all 77 tests pass; Gateway uses the non-deprecated WebFlux server starter |
 | Upgrade all services to Spring Boot 4.2 and Cloud 2026.0 | `7aebe98` | Boot 4.2.0 and Cloud 2026.0.0 compile on Java 21; all 77 tests pass; Boot 4 JPA test imports and AMQP Jackson 3 converters are aligned |
+| Migrate transactional HTTP integration to RestClient | `cd8f934` | Transactional service compiles without deprecation warnings and all 8 transactional tests pass; AMQP RabbitTemplate dependencies are explicit |
 
 ## Outstanding work
 
