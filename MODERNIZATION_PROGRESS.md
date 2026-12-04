@@ -33,6 +33,7 @@ available.
 | Record baseline commit in progress tracking | `f4d53dc` | Documentation diff checked successfully |
 | Remove duplicate validation dependency from `cadastral` | `0443c48` | Maven POM diff checked; full build blocked by JDK/Maven availability |
 | Replace console output with structured logs | `20e1c44` | Diff checked; no direct console output remains in `cadastral` or `transacional` main Java sources; full build blocked by JDK/Maven availability |
+| Translate reservation scheduler identifiers | `15ecb43` | References searched and diff checked; full build blocked by JDK/Maven availability |
 
 ## Outstanding work
 
