@@ -105,6 +105,14 @@ public class BookingResource {
     }
 
     @PreAuthorize("hasAnyRole('ROLE_ADMINISTRATOR', 'GUEST', 'ROLE_HOST')")
+    @GetMapping("/{bookingId}/invites")
+    @Operation(summary = "Lista os convites de uma reserva")
+    public ResponseEntity<List<BookingInviteResponseDto>> getInvites(
+            @PathVariable Long bookingId) throws Exception {
+        return ResponseEntity.ok(bookingService.getBookingInvites(bookingId));
+    }
+
+    @PreAuthorize("hasAnyRole('ROLE_ADMINISTRATOR', 'GUEST', 'ROLE_HOST')")
     @GetMapping("/{id}/guests/count")
     @Operation(summary = "Retorna a quantidade de convidados de uma reserva")
     public ResponseEntity<GuestCountResponseDto> getGuestCount(@PathVariable Long id) throws Exception {

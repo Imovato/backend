@@ -23,5 +23,7 @@ public interface BookingService {
 
     BookingInviteResponseDto createBookingInvite(Long bookingId, BookingInviteRequestDto request) throws Exception;
 
+    List<BookingInviteResponseDto> getBookingInvites(Long bookingId) throws Exception;
+
     long getGuestCountByReservationId(Long reservationId) throws Exception;
 }

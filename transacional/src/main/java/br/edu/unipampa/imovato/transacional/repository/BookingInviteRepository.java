@@ -8,4 +8,5 @@ import java.util.List;
 
 public interface BookingInviteRepository extends JpaRepository<BookingInvite, Long> {
     List<BookingInvite> findByGuest_IdAndStatus(String guestId, InviteStatus status);
+    List<BookingInvite> findByBooking_Id(Long bookingId);
 }
