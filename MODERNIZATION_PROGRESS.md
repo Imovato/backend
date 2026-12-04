@@ -7,8 +7,8 @@ microservices. Each related change must be validated and committed separately.
 
 - Services: `cadastral`, `discovery`, `gateway`, and `transacional`.
 - Declared Java version: 21 across all four Maven projects.
-- Declared Spring Boot version: 3.4.2 across all four Maven projects.
-- Declared Spring Cloud version: 2024.0.0 across all four Maven projects.
+- Declared Spring Boot version: 3.5.16 across all four Maven projects.
+- Declared Spring Cloud version: 2025.0.3 across all four Maven projects.
 - Existing tests are concentrated in `cadastral` and `transacional`; `discovery`
   and `gateway` currently contain application-context smoke tests.
 - The source contains Portuguese identifiers/comments/messages mixed with
@@ -49,6 +49,8 @@ validation, while reproducible Maven Wrapper setup remains future work.
 | Standardize Maven coordinates and institutional test email data | `13f973b` | Legacy package roots and placeholder domains are absent from tracked source |
 | Remove stale empty package directories and generated build output | `064a763` | No empty source package directories, legacy package declarations, or stale generated package metadata remain |
 | Scan and remove redundant Spring constructor autowiring | `a828854` | Maven/Javac warning-enabled compilation and all four test suites pass with no constructor `@Autowired` findings |
+| Resolve Spring Language Server injection and unused-code diagnostics | `282ef48` | All four services compile cleanly; all 77 tests pass; redundant constructor/field injection and reported unused imports/fields were removed |
+| Align all services with the Spring Boot 3.5 generation | `bba5cbb` | Boot 3.5.16 and Cloud 2025.0.3 compile on Java 21; all 77 tests pass; Gateway uses the non-deprecated WebFlux server starter |
 
 ## Outstanding work
 
