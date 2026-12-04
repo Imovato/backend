@@ -37,6 +37,7 @@ crud:
   rabbitmq:
     exchanges:
       exchangeAccommodations: crud.fanout.register-accommodations
+      exchangeAccommodationStatus: crud.fanout.update-accommodations
       exchangeUsers: crud.fanout.register-users
     queues:
       accommodationQueue: crud.register-accommodations.queue
