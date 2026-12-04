@@ -1,4 +1,4 @@
-package com.imovato.gateway;
+package br.edu.unipampa.imovato.gateway;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
