@@ -18,6 +18,8 @@ public interface AccommodationService {
 
 	List<Accommodation> findByFilters(AccommodationFilterDTO filters);
 
+	List<Accommodation> findByAdminFilters(AccommodationFilterDTO filters);
+
 	void delete(String id);
 
 	boolean existsByCodAddressAndNumber(String codeAddress, int number);

@@ -22,12 +22,19 @@ public class AccommodationRepositoryImpl implements AccommodationRepositoryCusto
 
     @Override
     public List<Accommodation> findByFilters(AccommodationFilterDTO filters) {
+        return findByFilters(filters, true);
+    }
+
+    @Override
+    public List<Accommodation> findByFilters(AccommodationFilterDTO filters, boolean availableOnly) {
         var builder = entityManager.getCriteriaBuilder();
         var query = builder.createQuery(Accommodation.class);
         var root = query.from(Accommodation.class);
         var predicates = new ArrayList<Predicate>();
 
-        predicates.add(builder.equal(root.get("stats"), AccommodationStats.AVAILABLE));
+        if (availableOnly) {
+            predicates.add(builder.equal(root.get("stats"), AccommodationStats.AVAILABLE));
+        }
         if (filters.city() != null && !filters.city().isBlank()) {
             predicates.add(builder.equal(root.get("city"), filters.city()));
         }

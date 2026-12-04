@@ -70,6 +70,11 @@ public class AccommodationServiceImpl implements AccommodationService {
 	}
 
 	@Override
+	public List<Accommodation> findByAdminFilters(AccommodationFilterDTO filters) {
+		return propertyRepository.findByFilters(filters, false);
+	}
+
+	@Override
 	public void delete(String id) {
 		Accommodation property = propertyRepository.findById(id)
 				.orElseThrow(() -> new EntityNotFoundException("Property not found with id: " + id));

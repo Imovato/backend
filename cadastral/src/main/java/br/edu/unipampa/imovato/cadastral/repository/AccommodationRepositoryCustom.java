@@ -8,4 +8,6 @@ import java.util.List;
 public interface AccommodationRepositoryCustom {
 
     List<Accommodation> findByFilters(AccommodationFilterDTO filters);
+
+    List<Accommodation> findByFilters(AccommodationFilterDTO filters, boolean availableOnly);
 }
