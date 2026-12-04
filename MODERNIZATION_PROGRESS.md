@@ -6,7 +6,7 @@ microservices. Each related change must be validated and committed separately.
 ## Baseline
 
 - Services: `cadastral`, `discovery`, `gateway`, and `transacional`.
-- Declared Java version: 21 across all four Maven projects.
+- Declared Java version: 25 across all four Maven projects.
 - Declared Spring Boot version: 4.2.0 across all four Maven projects.
 - Declared Spring Cloud version: 2026.0.0 across all four Maven projects.
 - Existing tests are concentrated in `cadastral` and `transacional`; `discovery`
@@ -19,14 +19,12 @@ microservices. Each related change must be validated and committed separately.
 
 ## Validation environment limitation
 
-The default `java` command reports JDK 17. JDK 25 is installed at
-`/usr/lib/jvm/java-25-openjdk`, but it is not suitable for this project because
-the current Lombok version is incompatible with it. Validation is now performed
-with a temporary Temurin JDK 21 at `/tmp/imovato-temurin21` and Maven 3.9.9 at
-`/tmp/apache-maven-3.9.9`. Only `gateway` currently contains Maven Wrapper
-scripts, and its `gateway/.mvn/wrapper/maven-wrapper.properties` file is
-missing. A supported JDK 21 baseline is therefore available for local
-validation, while reproducible Maven Wrapper setup remains future work.
+The default `java` command may report JDK 17, while the project uses the
+installed Java 25 LTS runtime at `/usr/lib/jvm/java-25-openjdk`. Maven 3.9.9 is
+available at `/tmp/apache-maven-3.9.9`. Only `gateway` currently contains Maven
+Wrapper scripts, and its `gateway/.mvn/wrapper/maven-wrapper.properties` file is
+missing. A Java 25 baseline is therefore available for local validation, while
+reproducible Maven Wrapper setup remains future work.
 
 ## Completed tasks
 
@@ -53,6 +51,7 @@ validation, while reproducible Maven Wrapper setup remains future work.
 | Align all services with the Spring Boot 3.5 generation | `bba5cbb` | Boot 3.5.16 and Cloud 2025.0.3 compile on Java 21; all 77 tests pass; Gateway uses the non-deprecated WebFlux server starter |
 | Upgrade all services to Spring Boot 4.2 and Cloud 2026.0 | `7aebe98` | Boot 4.2.0 and Cloud 2026.0.0 compile on Java 21; all 77 tests pass; Boot 4 JPA test imports and AMQP Jackson 3 converters are aligned |
 | Migrate transactional HTTP integration to RestClient | `cd8f934` | Transactional service compiles without deprecation warnings and all 8 transactional tests pass; AMQP RabbitTemplate dependencies are explicit |
+| Standardize the Java runtime on Java 25 LTS | Pending | Maven, Docker build/runtime images, and VS Code runtime configuration are aligned to Java 25; full verification is in progress |
 
 ## Outstanding work
 
