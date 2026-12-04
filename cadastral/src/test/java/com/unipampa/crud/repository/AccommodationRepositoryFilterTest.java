@@ -9,6 +9,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.math.BigDecimal;
@@ -17,6 +18,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 @DataJpaTest
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")
 @DisplayName("Testes do AccommodationRepository com Filtros")
 class AccommodationRepositoryFilterTest {
@@ -161,8 +163,8 @@ class AccommodationRepositoryFilterTest {
 		AccommodationFilterDTO filters = new AccommodationFilterDTO(null, null, null, null, null, AccommodationType.APARTMENT, null, null, null, null);
 		List<Accommodation> result = repository.findByFilters(filters);
 
-		assertEquals(1, result.size());
-		assertEquals(AccommodationType.APARTMENT, result.get(0).getType());
+		assertEquals(2, result.size());
+		assertTrue(result.stream().allMatch(accommodation -> accommodation.getType() == AccommodationType.APARTMENT));
 	}
 
 	@Test

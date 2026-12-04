@@ -63,6 +63,11 @@ class BookingServiceImplInviteTest {
         User guest = new User();
         guest.setId("guest-1");
 
+        GuestBooking existingGuest = new GuestBooking();
+        existingGuest.setGuest(guest);
+        existingGuest.setReservation(booking);
+        booking.setGuests(List.of(existingGuest));
+
         AccommodationDetailsDto details = new AccommodationDetailsDto(
                 "acc-1",
                 "title",
