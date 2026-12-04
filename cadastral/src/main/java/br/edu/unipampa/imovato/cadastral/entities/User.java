@@ -1,6 +1,7 @@
 package br.edu.unipampa.imovato.cadastral.entities;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import br.edu.unipampa.imovato.cadastral.enums.UserStats;
 import br.edu.unipampa.imovato.cadastral.enums.UserType;
 import jakarta.persistence.*;
@@ -9,6 +10,8 @@ import lombok.Builder;
 import lombok.Builder.Default;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.EqualsAndHashCode;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
@@ -31,6 +34,9 @@ public class User implements Serializable {
     @Column(name = "user_name", nullable = false, unique = true)
     private String userName;
     @Column(nullable = false)
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
     private String password;
     @Column(nullable = false, unique = true)
     private String cpf;

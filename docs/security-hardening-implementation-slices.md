@@ -47,6 +47,8 @@ forked JVM exited with code 134), so the cadastral suite was validated with
 - Add defense-in-depth JSON exclusion for password fields.
 - Add regression tests for string and JSON representations.
 
+Status: completed. `SensitiveDataSerializationTest` passes all 3 tests.
+
 ### Slice 3 — Sanitized user API responses
 
 - Stop returning JPA `User` entities from user endpoints.
