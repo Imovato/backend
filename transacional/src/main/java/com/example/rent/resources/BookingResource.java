@@ -10,6 +10,7 @@ import com.example.rent.repository.BookingRepository;
 import com.example.rent.response.RentResponse;
 import com.example.rent.service.BookingService;
 import com.example.rent.service.RentService;
+import com.example.rent.service.UserService;
 import com.example.rent.dto.InviteRespondRequestDto;
 import com.example.rent.dto.InviteRespondResponseDto;
 import com.example.rent.service.InviteService;
