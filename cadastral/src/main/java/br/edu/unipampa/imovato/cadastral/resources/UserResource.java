@@ -3,6 +3,9 @@ package br.edu.unipampa.imovato.cadastral.resources;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import br.edu.unipampa.imovato.cadastral.config.security.SecurityUtil;
 import br.edu.unipampa.imovato.cadastral.dto.UserDTO;
+import br.edu.unipampa.imovato.cadastral.dto.AdminPasswordResetDTO;
+import br.edu.unipampa.imovato.cadastral.dto.AdminUserResponseDTO;
+import br.edu.unipampa.imovato.cadastral.dto.AdminUserUpdateDTO;
 import br.edu.unipampa.imovato.cadastral.entities.Role;
 import br.edu.unipampa.imovato.cadastral.entities.User;
 import br.edu.unipampa.imovato.cadastral.enums.UserStats;
@@ -18,6 +21,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
@@ -39,6 +43,7 @@ public class UserResource {
 	private static final String USER_NOT_FOUND_FOR_DELETE = "Usuário não encontrado para esse id, portanto não pode ser deletado!";
 	private static final String USER_SAVED_SUCCESSFULLY_LOG = "Usuário salvo com sucesso, username: {}";
 	private static final String ACTION_NOT_AUTHORIZED = "Você não pode executar essa ação";
+	private static final String USER_NOT_FOUND = "Usuário não encontrado";
 
 	private UserService userService;
 
@@ -143,5 +148,104 @@ public class UserResource {
 		userService.isOwnerOrAdmin(user);
 		userService.delete(id);
 		return ResponseEntity.status(HttpStatus.OK).body("Usuário deletado!");
+	}
+
+	@PreAuthorize("hasRole('ADMINISTRATOR')")
+	@GetMapping("admin")
+	@Operation(summary = "Lista usuários para administração sem expor senhas")
+	public ResponseEntity<Page<AdminUserResponseDTO>> getAdminUsers(
+			@PageableDefault(page = 0, size = 20, sort = "name", direction = Sort.Direction.ASC) Pageable pageable) {
+		Page<AdminUserResponseDTO> users = userService.findAll(pageable).map(this::toAdminResponse);
+		return ResponseEntity.ok(users);
+	}
+
+	@PreAuthorize("hasRole('ADMINISTRATOR')")
+	@GetMapping("admin/{id}")
+	@Operation(summary = "Consulta um usuário para administração sem expor senha")
+	public ResponseEntity<Object> getAdminUser(@PathVariable String id) {
+		Optional<User> user = userService.findById(id);
+		if (user.isEmpty()) {
+			return ResponseEntity.status(HttpStatus.NOT_FOUND).body(USER_NOT_FOUND);
+		}
+		return ResponseEntity.ok(toAdminResponse(user.get()));
+	}
+
+	@PreAuthorize("hasRole('ADMINISTRATOR')")
+	@PutMapping("admin/{id}")
+	@Operation(summary = "Atualiza os dados de um usuário sem alterar sua senha")
+	public ResponseEntity<Object> updateAdminUser(
+			@PathVariable String id,
+			@Valid @RequestBody AdminUserUpdateDTO request) {
+		Optional<User> userOptional = userService.findById(id);
+		if (userOptional.isEmpty()) {
+			return ResponseEntity.status(HttpStatus.NOT_FOUND).body(USER_NOT_FOUND);
+		}
+
+		User user = userOptional.get();
+		if (SecurityUtil.getAuthenticatedUserId().equals(id)
+				&& request.type() != br.edu.unipampa.imovato.cadastral.enums.UserType.ROLE_ADMINISTRATOR) {
+			return ResponseEntity.status(HttpStatus.FORBIDDEN).body("O administrador atual não pode remover a própria permissão.");
+		}
+
+		if (!user.getEmail().equals(request.email()) && userService.existsByEmail(request.email())) {
+			return ResponseEntity.status(HttpStatus.CONFLICT).body("Email já cadastrado.");
+		}
+		if (!user.getUserName().equals(request.userName()) && userService.existsByUserName(request.userName())) {
+			return ResponseEntity.status(HttpStatus.CONFLICT).body("Nome de usuário já cadastrado.");
+		}
+		if (!user.getCpf().equals(request.cpf()) && userService.existsByCpf(request.cpf())) {
+			return ResponseEntity.status(HttpStatus.CONFLICT).body("CPF já cadastrado.");
+		}
+
+		Role role = roleService.findByName(request.type().name())
+				.orElseThrow(() -> new IllegalStateException(ROLE_NOT_FOUND));
+		user.setEmail(request.email());
+		user.setName(request.name());
+		user.setUserName(request.userName());
+		user.setCpf(request.cpf());
+		user.setType(request.type());
+		user.setRoles(new java.util.HashSet<>(List.of(role)));
+		user.setLastUpdateDate(LocalDateTime.now(ZoneId.of("UTC")));
+		userService.save(user);
+		return ResponseEntity.ok(toAdminResponse(user));
+	}
+
+	@PreAuthorize("hasRole('ADMINISTRATOR')")
+	@PostMapping("admin/{id}/password-reset")
+	@Operation(summary = "Redefine a senha de um usuário")
+	public ResponseEntity<Object> resetAdminUserPassword(
+			@PathVariable String id,
+			@Valid @RequestBody AdminPasswordResetDTO request) {
+		Optional<User> userOptional = userService.findById(id);
+		if (userOptional.isEmpty()) {
+			return ResponseEntity.status(HttpStatus.NOT_FOUND).body(USER_NOT_FOUND);
+		}
+
+		User user = userOptional.get();
+		user.setPassword(passwordEncoder.encode(request.password()));
+		user.setLastUpdateDate(LocalDateTime.now(ZoneId.of("UTC")));
+		userService.save(user);
+		return ResponseEntity.noContent().build();
+	}
+
+	@PreAuthorize("hasRole('ADMINISTRATOR')")
+	@DeleteMapping("admin/{id}")
+	@Operation(summary = "Desativa um usuário")
+	public ResponseEntity<Object> deactivateAdminUser(@PathVariable String id) {
+		if (SecurityUtil.getAuthenticatedUserId().equals(id)) {
+			return ResponseEntity.status(HttpStatus.FORBIDDEN).body("O administrador atual não pode desativar a própria conta.");
+		}
+		Optional<User> user = userService.findById(id);
+		if (user.isEmpty()) {
+			return ResponseEntity.status(HttpStatus.NOT_FOUND).body(USER_NOT_FOUND);
+		}
+		userService.delete(id);
+		return ResponseEntity.noContent().build();
+	}
+
+	private AdminUserResponseDTO toAdminResponse(User user) {
+		return new AdminUserResponseDTO(
+				user.getId(), user.getEmail(), user.getName(), user.getUserName(), user.getCpf(),
+				user.getType(), user.getStats(), user.getCreationDate(), user.getLastUpdateDate());
 	}
 }
