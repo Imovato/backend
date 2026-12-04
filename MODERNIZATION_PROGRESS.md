@@ -35,6 +35,7 @@ available.
 | Replace console output with structured logs | `20e1c44` | Diff checked; no direct console output remains in `cadastral` or `transacional` main Java sources; full build blocked by JDK/Maven availability |
 | Translate reservation scheduler identifiers | `15ecb43` | References searched and diff checked; full build blocked by JDK/Maven availability |
 | Correct internal `UserDetails` implementation naming | `c30f85a` | All references searched and diff checked; full build blocked by JDK/Maven availability |
+| Translate internal booking resource identifiers | `73b6330` | External `/forcar/cancelamento/{idReserva}` path preserved; diff checked; full build blocked by JDK/Maven availability |
 
 ## Outstanding work
 
