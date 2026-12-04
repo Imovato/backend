@@ -3,6 +3,7 @@ package br.edu.unipampa.imovato.cadastral.service.impl;
 import br.edu.unipampa.imovato.cadastral.entities.Accommodation;
 import br.edu.unipampa.imovato.cadastral.repository.AccommodationRepository;
 import br.edu.unipampa.imovato.cadastral.sender.AccommodationSender;
+import br.edu.unipampa.imovato.cadastral.service.ImageService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -26,6 +27,9 @@ class AccommodationServiceImplTest {
 
     @Mock
     private AccommodationSender accommodationSender;
+
+    @Mock
+    private ImageService imageService;
 
     @InjectMocks
     private AccommodationServiceImpl accommodationService;
@@ -77,6 +81,20 @@ class AccommodationServiceImplTest {
         assertEquals(2, result.size());
         assertEquals("1", result.get(0).getId());
         verify(propertyRepository).findAll();
+    }
+
+    @Test
+    void testSaveWithoutImagesPreservesExistingImageUrls() throws Exception {
+        List<String> existingImages = List.of("/accommodations/images/1/front.jpg");
+        accommodation.setImagesUrls(existingImages);
+        when(propertyRepository.save(accommodation)).thenReturn(accommodation);
+
+        accommodationService.save(accommodation, null);
+
+        assertEquals(existingImages, accommodation.getImagesUrls());
+        verify(imageService, never()).uploadImages(anyString(), anyList());
+        verify(propertyRepository).save(accommodation);
+        verify(accommodationSender).sendMessage(accommodation);
     }
 
     @Test

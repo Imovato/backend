@@ -48,16 +48,11 @@ public class AccommodationServiceImpl implements AccommodationService {
 	@Transactional
 	public void save(Accommodation accommodation, MultipartFile[] images) throws IOException {
 
-		List<String> urls = new ArrayList<>();
-
 		if (images != null && images.length > 0) {
 			List<MultipartFile> files = Arrays.asList(images);
 			List<String> uploadedUrls = imageService.uploadImages(accommodation.getId(), files);
-			urls.addAll(uploadedUrls);
-
+			accommodation.setImagesUrls(uploadedUrls);
 		}
-
-		accommodation.setImagesUrls(urls);
 
 		Accommodation savedWithImages = propertyRepository.save(accommodation);
 		accommodationSender.sendMessage(savedWithImages);
