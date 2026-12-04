@@ -19,11 +19,12 @@ microservices. Each related change must be validated and committed separately.
 
 ## Validation environment limitation
 
-The current execution environment reports JDK 17, while the Maven projects
-require Java 21. Maven is not installed, and only `gateway` currently contains
-an unavailable-to-execute Maven Wrapper. A complete compile and test baseline
-must be repeated after JDK 21 and reproducible Maven Wrapper execution are
-available.
+The default `java` command reports JDK 17, while the Maven projects require
+Java 21. JDK 25 is installed at `/usr/lib/jvm/java-25-openjdk`, but Maven is not
+installed. Only `gateway` currently contains Maven Wrapper scripts, and its
+`gateway/.mvn/wrapper/maven-wrapper.properties` file is missing. A complete
+compile and test baseline must be repeated after a supported JDK and
+reproducible Maven Wrapper execution are available.
 
 ## Completed tasks
 
@@ -42,6 +43,7 @@ available.
 ## Outstanding work
 
 - Establish JDK 21 and Maven Wrapper validation for every service.
+- Restore or generate a valid Maven Wrapper configuration for every service.
 - Normalize Maven dependency declarations.
 - Remediate warnings and console output.
 - Add regression coverage before high-risk service refactoring.
