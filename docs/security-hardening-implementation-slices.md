@@ -66,6 +66,11 @@ the regular user update path re-encodes the submitted password before saving.
 - Remove unsafe JWT secret fallbacks and disable SQL logging by default.
 - Document credential revocation/rotation as an operational follow-up.
 
+Status: completed. Tracked runtime credentials, unsafe JWT defaults, the
+Sonar token, and the tracked `transacional/.env` file were removed. Local
+configuration now uses `.env.local` placeholders, and development SQL output
+is disabled by default.
+
 ### Slice 5 — Final regression checks
 
 - Add repeatable repository scans for sensitive logging and tracked secrets.

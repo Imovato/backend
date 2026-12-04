@@ -71,8 +71,8 @@ curl -i http://localhost:8080/cadastral/accommodations
 Interfaces auxiliares:
 
 - Eureka: <http://localhost:8761>
-- RabbitMQ: <http://localhost:15672> (usuário `imovato`, senha `imovato_dev`)
-- PostgreSQL: `localhost:5432`, banco `transacional`, usuário `imovato`, senha `imovato_dev`
+- RabbitMQ: <http://localhost:15672> (use the credentials configured in `.env.local`)
+- PostgreSQL: `localhost:5432`, banco `transacional` (use the credentials configured in `.env.local`)
 
 Para carregar os 20 imóveis fictícios voltados a estudantes da UNIPAMPA:
 

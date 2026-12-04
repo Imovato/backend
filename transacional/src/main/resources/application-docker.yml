@@ -25,8 +25,8 @@ spring:
   rabbitmq:
     host: rabbitmq
     port: 5672
-    username: ${RABBITMQ_USERNAME:un_user}
-    password: ${RABBITMQ_PASSWORD:un_user}
+    username: ${RABBITMQ_USERNAME}
+    password: ${RABBITMQ_PASSWORD}
 
 external:
   accommodation:
@@ -44,14 +44,14 @@ crud:
 
 ead:
   auth:
-    jwtSecret: ${AUTH_JWTSECRET:change-me-before-production}
+    jwtSecret: ${AUTH_JWTSECRET}
 
 eureka:
   client:
     registerWithEureka: true
     fetchRegistry: true
     service-url:
-      defaultZone: http://${EUREKA_USERNAME:un_user}:${EUREKA_PASSWORD:un_user}@discovery:8761/eureka
+      defaultZone: http://${EUREKA_USERNAME}:${EUREKA_PASSWORD}@discovery:8761/eureka
   instance:
     preferIpAddress: true
     non-secure-port: 5858
