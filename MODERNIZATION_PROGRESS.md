@@ -30,6 +30,8 @@ available.
 | Task | Commit | Validation |
 | --- | --- | --- |
 | Baseline and modernization tracking document | `d7ba830` | Repository inspection completed; runtime validation blocked by JDK/Maven availability |
+| Record baseline commit in progress tracking | `f4d53dc` | Documentation diff checked successfully |
+| Remove duplicate validation dependency from `cadastral` | `0443c48` | Maven POM diff checked; full build blocked by JDK/Maven availability |
 
 ## Outstanding work
 
