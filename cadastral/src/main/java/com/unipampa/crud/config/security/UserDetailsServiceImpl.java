@@ -22,7 +22,7 @@ public class UserDetailsServiceImpl implements UserDetailsService {
             // O parâmetro 'username' agora contém o email
             var user = userRepository.findUserByEmail(username);
             var opt = user.orElseThrow(() -> new UsernameNotFoundException(USER_NOT_FOUND + username));
-            return UserDatailsImpl.build(opt);
+			return UserDetailsImpl.build(opt);
         } catch (Exception e) {
             throw new UsernameNotFoundException("Erro de conectividade ou ao carregar os dados do usuário: " + username, e);
         }
@@ -31,7 +31,7 @@ public class UserDetailsServiceImpl implements UserDetailsService {
     public UserDetails loadUserByUserId(String userId) throws AuthenticationCredentialsNotFoundException {
             var user = userRepository.findById(userId);
             var userModel = user.orElseThrow(() -> new AuthenticationCredentialsNotFoundException(USER_NOT_FOUND + userId));
-            return UserDatailsImpl.build(userModel);
+			return UserDetailsImpl.build(userModel);
 
     }
 }

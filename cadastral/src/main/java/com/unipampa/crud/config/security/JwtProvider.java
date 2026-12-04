@@ -20,7 +20,7 @@ public class JwtProvider {
     private int jwtExpirationMs;
 
     public String generateJwtToken(Authentication authentication) {
-        UserDatailsImpl userPrincipal = (UserDatailsImpl) authentication.getPrincipal();
+		UserDetailsImpl userPrincipal = (UserDetailsImpl) authentication.getPrincipal();
 
         final String roles = userPrincipal.getAuthorities().stream().map(role -> {
             return role.getAuthority();

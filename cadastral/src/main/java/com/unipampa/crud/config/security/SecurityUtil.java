@@ -9,7 +9,7 @@ public class SecurityUtil {
     public static String getAuthenticatedUserId() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 
-        if (authentication != null && authentication.getPrincipal() instanceof UserDatailsImpl userDetails) {
+		if (authentication != null && authentication.getPrincipal() instanceof UserDetailsImpl userDetails) {
             return userDetails.getUserId();
         }
 

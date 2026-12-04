@@ -10,24 +10,24 @@ import java.util.Collection;
 import java.util.List;
 import java.util.stream.Collectors;
 
-public class UserDatailsImpl implements UserDetails {
+public class UserDetailsImpl implements UserDetails {
 
     @Serial
     private static final long serialVersionUID = 4735505087197006457L;
     private String userId;
     private Collection<? extends GrantedAuthority> authorities;
 
-    public UserDatailsImpl(String userId, Collection<? extends GrantedAuthority> authorities) {
+    public UserDetailsImpl(String userId, Collection<? extends GrantedAuthority> authorities) {
         this.userId = userId;
         this.authorities = authorities;
     }
 
-    public static UserDatailsImpl build(String userId, String roleStr) {
+    public static UserDetailsImpl build(String userId, String roleStr) {
         List<GrantedAuthority> authorities = Arrays.stream(roleStr.split(","))
                 .map(SimpleGrantedAuthority::new)
                 .collect(Collectors.toList());
 
-        return new UserDatailsImpl(
+		return new UserDetailsImpl(
                 userId,
                 authorities
         );

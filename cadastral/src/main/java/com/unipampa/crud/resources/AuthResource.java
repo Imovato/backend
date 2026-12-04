@@ -1,7 +1,7 @@
 package com.unipampa.crud.resources;
 
 import com.unipampa.crud.config.security.JwtProvider;
-import com.unipampa.crud.config.security.UserDatailsImpl;
+import com.unipampa.crud.config.security.UserDetailsImpl;
 import com.unipampa.crud.dto.JwtDTO;
 import com.unipampa.crud.dto.LoginDTO;
 import jakarta.validation.Valid;
@@ -42,7 +42,7 @@ public class AuthResource {
             String jwt = jwtProvider.generateJwtToken(authentication);
 
             // Extrair o ID do usuário autenticado
-            UserDatailsImpl userDetails = (UserDatailsImpl) authentication.getPrincipal();
+			UserDetailsImpl userDetails = (UserDetailsImpl) authentication.getPrincipal();
             String userId = userDetails.getUserId();
 
             return ResponseEntity.ok(new JwtDTO(jwt, userId));
