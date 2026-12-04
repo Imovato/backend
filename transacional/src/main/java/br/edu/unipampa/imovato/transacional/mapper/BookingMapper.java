@@ -3,12 +3,7 @@ package br.edu.unipampa.imovato.transacional.mapper;
 import br.edu.unipampa.imovato.transacional.dto.AccommodationDetailsDto;
 import br.edu.unipampa.imovato.transacional.dto.BookingDto;
 import br.edu.unipampa.imovato.transacional.dto.ReservedPropertyDto;
-import br.edu.unipampa.imovato.transacional.entities.Accommodation;
 import br.edu.unipampa.imovato.transacional.entities.Booking;
-import br.edu.unipampa.imovato.transacional.entities.GuestBooking;
-import br.edu.unipampa.imovato.transacional.enums.StatusReservation;
-
-import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 

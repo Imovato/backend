@@ -32,8 +32,6 @@ import br.edu.unipampa.imovato.transacional.service.BookingService;
 import br.edu.unipampa.imovato.transacional.service.UserService;
 import br.edu.unipampa.imovato.transacional.service.InviteService;
 import br.edu.unipampa.imovato.transacional.sender.AccommodationStatusSender;
-import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,7 +44,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
-@RequiredArgsConstructor
 @Service
 public class BookingServiceImpl implements BookingService {
 
@@ -60,29 +57,33 @@ public class BookingServiceImpl implements BookingService {
     public static final String NUMBER_OF_GUESTS_MSG = "Número de convidados : ";
     public static final String ACCOMMODATION_CAPACITY_MSG = "\n O número máximo de participantes dessa reserva é : ";
     public static final String BOOKING_NOT_FOUND_MSG = "Reserva não encontrada com o id: ";
-    @Autowired
-    AccommodationRepository accommodationRepository;
-
-    @Autowired
-    UserRepository userRepository;
-
-    @Autowired
+    final AccommodationRepository accommodationRepository;
+    final UserRepository userRepository;
     BookingRepository bookingRepository;
-
-    @Autowired
-    private final UserService userService;
-
-    @Autowired
+    final UserService userService;
     AccommodationClient accommodationClient;
-
-    @Autowired
-    AccommodationStatusSender accommodationStatusSender;
-
-    @Autowired
+    final AccommodationStatusSender accommodationStatusSender;
     BookingInviteRepository bookingInviteRepository;
-
-    @Autowired
     GuestBookingRepository guestBookingRepository;
+
+    public BookingServiceImpl(
+            AccommodationRepository accommodationRepository,
+            UserRepository userRepository,
+            BookingRepository bookingRepository,
+            UserService userService,
+            AccommodationClient accommodationClient,
+            AccommodationStatusSender accommodationStatusSender,
+            BookingInviteRepository bookingInviteRepository,
+            GuestBookingRepository guestBookingRepository) {
+        this.accommodationRepository = accommodationRepository;
+        this.userRepository = userRepository;
+        this.bookingRepository = bookingRepository;
+        this.userService = userService;
+        this.accommodationClient = accommodationClient;
+        this.accommodationStatusSender = accommodationStatusSender;
+        this.bookingInviteRepository = bookingInviteRepository;
+        this.guestBookingRepository = guestBookingRepository;
+    }
 
     @Override
     public Booking createBooking(BookingDto request) {

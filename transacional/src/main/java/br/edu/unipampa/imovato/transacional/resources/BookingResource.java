@@ -17,8 +17,6 @@ import br.edu.unipampa.imovato.transacional.service.InviteService;
 import br.edu.unipampa.imovato.transacional.dto.InvitePendingResponseDto;
 import br.edu.unipampa.imovato.transacional.dto.GuestCountResponseDto;
 import io.swagger.v3.oas.annotations.Operation;
-import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -31,20 +29,15 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/bookings")
-@RequiredArgsConstructor
 public class BookingResource {
 
-    @Autowired
-    private BookingService bookingService;
+    private final BookingService bookingService;
+    private final RentService rentService;
 
-    @Autowired
-    private RentService rentService;
-
-    @Autowired
-    private UserService userService;
-
-    @Autowired
-    private BookingRepository bookingRepository;
+    public BookingResource(BookingService bookingService, RentService rentService) {
+        this.bookingService = bookingService;
+        this.rentService = rentService;
+    }
 
 
 
@@ -124,10 +117,13 @@ public class BookingResource {
 
 @RestController
 @RequestMapping("/invites")
-@RequiredArgsConstructor
 class InviteResource {
 
     private final InviteService inviteService;
+
+    InviteResource(InviteService inviteService) {
+        this.inviteService = inviteService;
+    }
 
     @PreAuthorize("hasAnyRole('ROLE_ADMINISTRATOR', 'GUEST', 'HOST')")
     @PatchMapping("/{inviteId}/respond")

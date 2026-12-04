@@ -14,8 +14,6 @@ class ValidateMinimumDaysForRentTest {
 
     private ValidateMinimumDaysForRent validate;
 
-    private static final long MIN_DAYS = 30;
-
     @BeforeEach
     void setUp() {
          validate = new ValidateMinimumDaysForRent();

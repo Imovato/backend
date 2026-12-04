@@ -1,7 +1,6 @@
 package br.edu.unipampa.imovato.cadastral.config.security;
 
 import br.edu.unipampa.imovato.cadastral.repository.UserRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -13,8 +12,11 @@ public class UserDetailsServiceImpl implements UserDetailsService {
 
     public static final String USER_NOT_FOUND = "Usuário não encontrado para o id de usuário: ";
 
-    @Autowired
-    private UserRepository userRepository;
+    private final UserRepository userRepository;
+
+    public UserDetailsServiceImpl(UserRepository userRepository) {
+        this.userRepository = userRepository;
+    }
 
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {

@@ -5,15 +5,17 @@ import br.edu.unipampa.imovato.cadastral.exceptions.ValidateRegisterException;
 import br.edu.unipampa.imovato.cadastral.service.UserService;
 import br.edu.unipampa.imovato.cadastral.validations.ValidationsSignup;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
 public class ValidateEmail implements ValidationsSignup {
 
-    @Autowired
-    private UserService userService;
+    private final UserService userService;
+
+    public ValidateEmail(UserService userService) {
+        this.userService = userService;
+    }
 
     @Override
     public void validate(UserDTO userDto) {

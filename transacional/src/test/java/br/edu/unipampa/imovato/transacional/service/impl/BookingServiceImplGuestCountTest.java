@@ -20,13 +20,11 @@ class BookingServiceImplGuestCountTest {
     @Test
     void getGuestCountByReservationIdReturnsCount() throws Exception {
         UserService userService = Mockito.mock(UserService.class);
-        BookingServiceImpl service = new BookingServiceImpl(userService);
-
         BookingRepository bookingRepository = Mockito.mock(BookingRepository.class);
         GuestBookingRepository guestBookingRepository = Mockito.mock(GuestBookingRepository.class);
-
-        service.bookingRepository = bookingRepository;
-        service.guestBookingRepository = guestBookingRepository;
+        BookingServiceImpl service = new BookingServiceImpl(
+                null, null, bookingRepository, userService,
+                null, null, null, guestBookingRepository);
 
         Booking booking = new Booking();
         booking.setId(15L);

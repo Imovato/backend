@@ -8,15 +8,13 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.springframework.security.core.GrantedAuthority;
 
-import java.io.Serializable;
 
 @Entity
 @Table(name = "roles", schema = "cadastral")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class Role implements GrantedAuthority, Serializable {
-    private static final long serialVersionUID = 1L;
+public class Role implements GrantedAuthority {
 
     @Id
     @Column(length = 36)

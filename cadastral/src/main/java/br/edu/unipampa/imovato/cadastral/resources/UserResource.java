@@ -12,8 +12,6 @@ import br.edu.unipampa.imovato.cadastral.service.UserService;
 import br.edu.unipampa.imovato.cadastral.validations.ValidationsSignup;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.extern.log4j.Log4j2;
-import org.springframework.beans.BeanUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -44,23 +42,20 @@ public class UserResource {
 
 	private UserService userService;
 
-	@Autowired
 	ObjectMapper mapper;
-
-	@Autowired
 	List<ValidationsSignup> validations;
-
-	@Autowired
 	RoleService roleService;
-
-	@Autowired
 	PasswordEncoder passwordEncoder;
+	private final UserMapper userMapper;
 
-	@Autowired
-	private UserMapper userMapper;
-
-	public UserResource(UserService userService) {
+	public UserResource(UserService userService, ObjectMapper mapper, List<ValidationsSignup> validations,
+			RoleService roleService, PasswordEncoder passwordEncoder, UserMapper userMapper) {
 		this.userService = userService;
+		this.mapper = mapper;
+		this.validations = validations;
+		this.roleService = roleService;
+		this.passwordEncoder = passwordEncoder;
+		this.userMapper = userMapper;
 	}
 
 	@PostMapping

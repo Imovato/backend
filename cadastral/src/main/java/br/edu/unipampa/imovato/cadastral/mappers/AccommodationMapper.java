@@ -4,22 +4,13 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import br.edu.unipampa.imovato.cadastral.dto.AccommodationDTO;
 import br.edu.unipampa.imovato.cadastral.dto.AccommodationRequestDTO;
 import br.edu.unipampa.imovato.cadastral.entities.Accommodation;
-import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Component
 public class AccommodationMapper {
 
-
-    @Autowired
-    private HttpServletRequest request;
 
     private final ObjectMapper objectMapper;
 

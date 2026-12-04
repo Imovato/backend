@@ -1,6 +1,5 @@
 package br.edu.unipampa.imovato.cadastral.validations.impl;
 
-import br.edu.unipampa.imovato.cadastral.dto.AccommodationDTO;
 import br.edu.unipampa.imovato.cadastral.dto.AccommodationRequestDTO;
 import br.edu.unipampa.imovato.cadastral.enums.AccommodationType;
 import br.edu.unipampa.imovato.cadastral.exceptions.ValidateRegisterException;

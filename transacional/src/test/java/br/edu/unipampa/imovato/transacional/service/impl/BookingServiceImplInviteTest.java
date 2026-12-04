@@ -38,17 +38,14 @@ class BookingServiceImplInviteTest {
     @Test
     void createBookingInviteReturnsExpectedResponse() throws Exception {
         UserService userService = Mockito.mock(UserService.class);
-        BookingServiceImpl service = new BookingServiceImpl(userService);
-
         BookingRepository bookingRepository = Mockito.mock(BookingRepository.class);
         UserRepository userRepository = Mockito.mock(UserRepository.class);
         BookingInviteRepository bookingInviteRepository = Mockito.mock(BookingInviteRepository.class);
         AccommodationClient accommodationClient = Mockito.mock(AccommodationClient.class);
 
-        service.bookingRepository = bookingRepository;
-        service.userRepository = userRepository;
-        service.bookingInviteRepository = bookingInviteRepository;
-        service.accommodationClient = accommodationClient;
+        BookingServiceImpl service = new BookingServiceImpl(
+                null, userRepository, bookingRepository, userService,
+                accommodationClient, null, bookingInviteRepository, null);
 
         Accommodation accommodation = new Accommodation();
         accommodation.setId("acc-1");

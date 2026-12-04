@@ -4,29 +4,15 @@ import static org.mockito.Mockito.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import br.edu.unipampa.imovato.cadastral.dto.AccommodationDTO;
-import br.edu.unipampa.imovato.cadastral.dto.AccommodationRequestDTO;
-import br.edu.unipampa.imovato.cadastral.entities.Accommodation;
-import br.edu.unipampa.imovato.cadastral.enums.AccommodationType;
 import br.edu.unipampa.imovato.cadastral.service.AccommodationService;
 import br.edu.unipampa.imovato.cadastral.validations.ValidationsRegisterAccommodation;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.MockitoAnnotations;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-import jakarta.validation.Validation;
-import java.math.BigDecimal;
-import java.util.Arrays;
 import java.util.List;
-import java.util.Optional;
 
 @ExtendWith(MockitoExtension.class)
 class AccommodationResourceTest {
@@ -42,35 +28,6 @@ class AccommodationResourceTest {
 
     @InjectMocks
     private AccommodationResource accommodationResource;
-
-    private AccommodationRequestDTO accommodationDTO;
-    private Accommodation accommodation;
-
-
-    @BeforeEach
-    void setUp() {
-        accommodationDTO = new AccommodationRequestDTO(
-                "Cozy Apartment",
-                "Downtown",
-                "123456",
-                "New York",
-                "A beautiful and cozy apartment in the city center.",
-                "123 Main Street",
-                "NY",
-                BigDecimal.valueOf(1500.00),
-                101,
-                5,
-                AccommodationType.APARTMENT,
-                5,
-                2,
-                1,
-                true,
-                false,
-                List.of("https://img.com/1.jpg", "https://img.com/2.jpg")
-        );
-        accommodation = Accommodation.builder().build();
-
-    }
 
 //    @Test
 //    void shouldSaveAccommodationSuccessfully() {
