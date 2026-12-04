@@ -51,7 +51,7 @@ reproducible Maven Wrapper setup remains future work.
 | Align all services with the Spring Boot 3.5 generation | `bba5cbb` | Boot 3.5.16 and Cloud 2025.0.3 compile on Java 21; all 77 tests pass; Gateway uses the non-deprecated WebFlux server starter |
 | Upgrade all services to Spring Boot 4.2 and Cloud 2026.0 | `7aebe98` | Boot 4.2.0 and Cloud 2026.0.0 compile on Java 21; all 77 tests pass; Boot 4 JPA test imports and AMQP Jackson 3 converters are aligned |
 | Migrate transactional HTTP integration to RestClient | `cd8f934` | Transactional service compiles without deprecation warnings and all 8 transactional tests pass; AMQP RabbitTemplate dependencies are explicit |
-| Standardize the Java runtime on Java 25 LTS | Pending | Maven, Docker build/runtime images, and VS Code runtime configuration are aligned to Java 25; full verification is in progress |
+| Standardize the Java runtime on Java 25 LTS | `c6d32fb` | Maven compilation and all 77 tests pass on Java 25.0.5; Docker build/runtime images and VS Code runtime configuration are aligned to Java 25 |
 
 ## Outstanding work
 
