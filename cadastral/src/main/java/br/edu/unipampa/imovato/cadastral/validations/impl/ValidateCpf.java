@@ -1,0 +1,24 @@
+package br.edu.unipampa.imovato.cadastral.validations.impl;
+
+import br.edu.unipampa.imovato.cadastral.dto.UserDTO;
+import br.edu.unipampa.imovato.cadastral.exceptions.ValidateRegisterException;
+import br.edu.unipampa.imovato.cadastral.service.UserService;
+import br.edu.unipampa.imovato.cadastral.validations.ValidationsSignup;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
+@Slf4j
+@Component
+public class ValidateCpf implements ValidationsSignup {
+
+    @Autowired
+    private UserService userService;
+    @Override
+    public void validate(UserDTO userDto) {
+        if(userService.existsByCpf(userDto.cpf())){
+            log.error("CPF {} is already registered!", userDto.cpf());
+            throw new ValidateRegisterException("CPF is already registered!");
+        }
+    }
+}
