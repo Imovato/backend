@@ -5,13 +5,11 @@ import com.example.rent.dto.BookingInviteRequestDto;
 import com.example.rent.dto.BookingInviteResponseDto;
 import com.example.rent.dto.ReservedPropertyDto;
 import com.example.rent.entities.Booking;
-import com.example.rent.enums.StatusReservation;
 import com.example.rent.mapper.BookingMapper;
 import com.example.rent.repository.BookingRepository;
 import com.example.rent.response.RentResponse;
 import com.example.rent.service.BookingService;
 import com.example.rent.service.RentService;
-import com.example.rent.service.UserService;
 import com.example.rent.dto.InviteRespondRequestDto;
 import com.example.rent.dto.InviteRespondResponseDto;
 import com.example.rent.service.InviteService;
@@ -29,7 +27,6 @@ import org.springframework.web.bind.annotation.*;
 import jakarta.validation.Valid;
 
 import java.util.List;
-import java.util.Optional;
 
 @RestController
 @RequestMapping("/bookings")
