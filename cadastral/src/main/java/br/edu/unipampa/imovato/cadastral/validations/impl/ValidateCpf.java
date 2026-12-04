@@ -19,7 +19,7 @@ public class ValidateCpf implements ValidationsSignup {
     @Override
     public void validate(UserDTO userDto) {
         if(userService.existsByCpf(userDto.cpf())){
-            log.error("CPF {} is already registered!", userDto.cpf());
+			log.warn("User registration rejected: CPF is already registered");
             throw new ValidateRegisterException("CPF is already registered!");
         }
     }

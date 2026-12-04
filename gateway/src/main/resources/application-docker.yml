@@ -15,12 +15,12 @@ spring:
 
 ead:
   serviceRegistry:
-    username: ${EUREKA_USERNAME:un_user}
-    password: ${EUREKA_PASSWORD:un_user}
+    username: ${EUREKA_USERNAME}
+    password: ${EUREKA_PASSWORD}
 
 eureka:
   client:
     registerWithEureka: true
     fetchRegistry: true
     service-url:
-      defaultZone: http://${EUREKA_USERNAME:un_user}:${EUREKA_PASSWORD:un_user}@discovery:8761/eureka
+      defaultZone: http://${EUREKA_USERNAME}:${EUREKA_PASSWORD}@discovery:8761/eureka

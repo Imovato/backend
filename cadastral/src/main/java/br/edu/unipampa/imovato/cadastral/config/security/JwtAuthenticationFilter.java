@@ -28,10 +28,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String token = extractToken(request);
         if (token != null && jwtProvider.validateToken(token)) {
             String userId = jwtProvider.getSubjectFromToken(token);
-            logger.info("username extraído do token: " + userId);
 
             UserDetails userDetails = userDetailsService.loadUserByUserId(userId);
-            logger.info("user details encontrado: " + userDetails);
 
             UsernamePasswordAuthenticationToken authentication =
                     new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());

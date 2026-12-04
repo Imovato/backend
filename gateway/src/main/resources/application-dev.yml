@@ -15,8 +15,8 @@ server:
 
 ead:
   serviceRegistry:
-    username: un_user
-    password: 'un_user'
+    username: ${EUREKA_USERNAME}
+    password: ${EUREKA_PASSWORD}
 
 eureka:
   client:

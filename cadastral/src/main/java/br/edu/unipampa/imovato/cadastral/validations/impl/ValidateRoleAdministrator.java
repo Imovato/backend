@@ -17,7 +17,7 @@ public class ValidateRoleAdministrator implements ValidationsSignup {
     @Override
     public void validate(UserDTO userDTO) {
         if (userDTO.type() == UserType.ROLE_ADMINISTRATOR) {
-            log.warn(USER_ADMINISTRATOR_NOT_ALLOWED_LOG, userDTO.userName());
+			log.warn("Administrator role assignment rejected");
             throw new ValidateRegisterException(USERS_ADMINISTRATOR_NOT_ALLOWED);
         }
     }

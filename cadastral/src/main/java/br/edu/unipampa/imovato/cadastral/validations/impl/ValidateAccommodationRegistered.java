@@ -20,9 +20,22 @@ public class ValidateAccommodationRegistered implements ValidationsRegisterAccom
 
     @Override
     public void validate(AccommodationRequestDTO entity) {
-        if (entity.accommodationType().equals(AccommodationType.HOUSE)
-                && service.existsByCodAddressAndNumber(entity.codAddress(), entity.streetNumber())) {
-            log.error("HOUSE {} is already registered!", entity.description());
+        validate(entity, null);
+    }
+
+    @Override
+    public void validateForUpdate(AccommodationRequestDTO entity, String currentId) {
+        validate(entity, currentId);
+    }
+
+    private void validate(AccommodationRequestDTO entity, String currentId) {
+        boolean alreadyRegistered = currentId == null
+                ? service.existsByCodAddressAndNumber(entity.codAddress(), entity.streetNumber())
+                : service.existsByCodAddressAndNumberAndIdNot(
+                        entity.codAddress(), entity.streetNumber(), currentId);
+
+        if (entity.accommodationType().equals(AccommodationType.HOUSE) && alreadyRegistered) {
+			log.warn("Accommodation registration rejected: house is already registered");
             throw new ValidateRegisterException("HOUSE is already registered!");
         }
 

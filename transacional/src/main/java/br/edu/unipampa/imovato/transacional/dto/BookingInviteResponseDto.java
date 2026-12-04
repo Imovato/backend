@@ -9,9 +9,13 @@ public record BookingInviteResponseDto(
         String inviteId,
         String bookingId,
         String guestId,
+        String guestName,
+        String guestEmail,
         InviteStatus status,
         BigDecimal shareAmount,
-        LocalDateTime deadline
+        LocalDateTime deadline,
+        boolean paid,
+        boolean owner
 ) {
 }
 

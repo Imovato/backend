@@ -20,7 +20,7 @@ public class ValidateEmail implements ValidationsSignup {
     @Override
     public void validate(UserDTO userDto) {
         if (userService.existsByEmail(userDto.email())) {
-            log.warn("Email {} is already registered!", userDto.email());
+			log.warn("Email registration rejected: email is already registered");
             throw new ValidateRegisterException("Email is already registered!");
         }
     }

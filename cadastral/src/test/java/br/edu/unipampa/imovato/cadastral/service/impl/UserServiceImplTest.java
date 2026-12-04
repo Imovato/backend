@@ -108,6 +108,19 @@ class UserServiceImplTest {
     }
 
     @Test
+    void testFindAllByEmail() {
+        pageable = PageRequest.of(0, 20, Sort.by("name").ascending());
+        userPage = new PageImpl<>(List.of(user), pageable, 1);
+        when(userRepository.findByEmailContainingIgnoreCase("example.com", pageable))
+                .thenReturn(userPage);
+
+        Page<User> result = userService.findAllByEmail("example.com", pageable);
+
+        assertEquals(userPage, result);
+        verify(userRepository).findByEmailContainingIgnoreCase("example.com", pageable);
+    }
+
+    @Test
     void testDeleteSuccess() {
         String id = user.getId();
         when(userRepository.findById(id)).thenReturn(Optional.of(user));

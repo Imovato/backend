@@ -49,10 +49,10 @@ public class AuthResource {
             return ResponseEntity.ok(new JwtDTO(jwt, userId));
 
         } catch (BadCredentialsException e) {
-            log.error("Credenciais inválidas para: {}", loginDTO.email());
+			log.warn("Authentication failed: invalid credentials");
             return ResponseEntity.status(401).body(null);
         } catch (Exception e) {
-			log.error("Authentication failed with unexpected error: {}", e.getClass().getSimpleName(), e);
+			log.error("Authentication failed with unexpected server error: {}", e.getClass().getSimpleName());
             return ResponseEntity.status(401).body(null);
         }
 

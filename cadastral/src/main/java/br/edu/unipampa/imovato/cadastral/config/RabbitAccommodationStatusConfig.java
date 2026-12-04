@@ -11,15 +11,15 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class RabbitAccommodationStatusConfig {
 
-    @Value("${crud.rabbitmq.exchanges.exchangeAccommodations}")
-    private String exchangeAccommodations;
+    @Value("${crud.rabbitmq.exchanges.exchangeAccommodationStatus}")
+    private String exchangeAccommodationStatus;
 
     @Value("${crud.rabbitmq.queues.accommodationStatusQueue}")
     private String accommodationStatusQueue;
 
     @Bean
-    public FanoutExchange accommodationsExchange() {
-        return new FanoutExchange(exchangeAccommodations, true, false);
+    public FanoutExchange accommodationStatusExchange() {
+        return new FanoutExchange(exchangeAccommodationStatus, true, false);
     }
 
     @Bean
@@ -29,7 +29,7 @@ public class RabbitAccommodationStatusConfig {
 
     @Bean
     public Binding bindingAccommodationStatusQueue() {
-        return BindingBuilder.bind(accommodationStatusQueue()).to(accommodationsExchange());
+        return BindingBuilder.bind(accommodationStatusQueue()).to(accommodationStatusExchange());
     }
 }
 

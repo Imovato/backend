@@ -1,6 +1,7 @@
 package br.edu.unipampa.imovato.cadastral.dto;
 
 import br.edu.unipampa.imovato.cadastral.enums.AccommodationType;
+import br.edu.unipampa.imovato.cadastral.enums.AccommodationStats;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -73,5 +74,7 @@ public record AccommodationDTO(
 		Boolean isSharedHosting,
 
 		@Schema(example = "[]")
-		List<String> imagesUrls
+		List<String> imagesUrls,
+
+		AccommodationStats stats
 ) {}

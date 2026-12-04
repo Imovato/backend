@@ -10,6 +10,10 @@ import br.edu.unipampa.imovato.transacional.dto.AccommodationDetailsDto;
 import br.edu.unipampa.imovato.transacional.dto.InvitePendingResponseDto;
 import br.edu.unipampa.imovato.transacional.dto.InviteRespondRequestDto;
 import br.edu.unipampa.imovato.transacional.dto.InviteRespondResponseDto;
+import br.edu.unipampa.imovato.transacional.dto.AdminBookingDetailDto;
+import br.edu.unipampa.imovato.transacional.dto.AdminBookingFilter;
+import br.edu.unipampa.imovato.transacional.dto.AdminBookingGuestDto;
+import br.edu.unipampa.imovato.transacional.dto.AdminBookingSummaryDto;
 import br.edu.unipampa.imovato.transacional.entities.Accommodation;
 import br.edu.unipampa.imovato.transacional.entities.GuestBooking;
 import br.edu.unipampa.imovato.transacional.entities.Booking;
@@ -31,9 +35,15 @@ import br.edu.unipampa.imovato.transacional.repository.GuestBookingRepository;
 import br.edu.unipampa.imovato.transacional.service.BookingService;
 import br.edu.unipampa.imovato.transacional.service.UserService;
 import br.edu.unipampa.imovato.transacional.service.InviteService;
+import br.edu.unipampa.imovato.transacional.service.payment.PaymentGateway;
+import br.edu.unipampa.imovato.transacional.service.payment.PaymentGateway.PaymentStatus;
 import br.edu.unipampa.imovato.transacional.sender.AccommodationStatusSender;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -42,7 +52,10 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Optional;
+import jakarta.persistence.criteria.Predicate;
 
 @Service
 public class BookingServiceImpl implements BookingService {
@@ -65,6 +78,29 @@ public class BookingServiceImpl implements BookingService {
     final AccommodationStatusSender accommodationStatusSender;
     BookingInviteRepository bookingInviteRepository;
     GuestBookingRepository guestBookingRepository;
+    private final PaymentGateway paymentGateway;
+
+    @Autowired
+    public BookingServiceImpl(
+            AccommodationRepository accommodationRepository,
+            UserRepository userRepository,
+            BookingRepository bookingRepository,
+            UserService userService,
+            AccommodationClient accommodationClient,
+            AccommodationStatusSender accommodationStatusSender,
+            BookingInviteRepository bookingInviteRepository,
+            GuestBookingRepository guestBookingRepository,
+            PaymentGateway paymentGateway) {
+        this.accommodationRepository = accommodationRepository;
+        this.userRepository = userRepository;
+        this.bookingRepository = bookingRepository;
+        this.userService = userService;
+        this.accommodationClient = accommodationClient;
+        this.accommodationStatusSender = accommodationStatusSender;
+        this.bookingInviteRepository = bookingInviteRepository;
+        this.guestBookingRepository = guestBookingRepository;
+        this.paymentGateway = paymentGateway;
+    }
 
     public BookingServiceImpl(
             AccommodationRepository accommodationRepository,
@@ -75,18 +111,109 @@ public class BookingServiceImpl implements BookingService {
             AccommodationStatusSender accommodationStatusSender,
             BookingInviteRepository bookingInviteRepository,
             GuestBookingRepository guestBookingRepository) {
-        this.accommodationRepository = accommodationRepository;
-        this.userRepository = userRepository;
-        this.bookingRepository = bookingRepository;
-        this.userService = userService;
-        this.accommodationClient = accommodationClient;
-        this.accommodationStatusSender = accommodationStatusSender;
-        this.bookingInviteRepository = bookingInviteRepository;
-        this.guestBookingRepository = guestBookingRepository;
+        this(accommodationRepository, userRepository, bookingRepository, userService,
+                accommodationClient, accommodationStatusSender, bookingInviteRepository,
+                guestBookingRepository, request -> new PaymentGateway.PaymentResult(
+                        "mock_" + java.util.UUID.randomUUID(), "mock", PaymentStatus.APPROVED));
     }
 
     @Override
     public Booking createBooking(BookingDto request) {
+        String ownerId = request.guestIds() == null || request.guestIds().isEmpty()
+                ? null : request.guestIds().getFirst();
+        return createBooking(request, ownerId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<AdminBookingSummaryDto> findForAdministration(AdminBookingFilter filter, Pageable pageable) {
+        Specification<Booking> specification = (root, query, builder) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            if (filter.status() != null) {
+                predicates.add(builder.equal(root.get("statusReservation"), filter.status()));
+            }
+            if (filter.accommodationId() != null && !filter.accommodationId().isBlank()) {
+                predicates.add(builder.equal(root.get("accommodation").get("id"), filter.accommodationId().trim()));
+            }
+            if (filter.ownerId() != null && !filter.ownerId().isBlank()) {
+                predicates.add(builder.equal(root.get("ownerId"), filter.ownerId().trim()));
+            }
+            if (filter.startDateFrom() != null) {
+                predicates.add(builder.greaterThanOrEqualTo(root.get("initialDate"), filter.startDateFrom()));
+            }
+            if (filter.startDateTo() != null) {
+                predicates.add(builder.lessThanOrEqualTo(root.get("initialDate"), filter.startDateTo()));
+            }
+            if (filter.endDateFrom() != null) {
+                predicates.add(builder.greaterThanOrEqualTo(root.get("endDate"), filter.endDateFrom()));
+            }
+            if (filter.endDateTo() != null) {
+                predicates.add(builder.lessThanOrEqualTo(root.get("endDate"), filter.endDateTo()));
+            }
+            return builder.and(predicates.toArray(new Predicate[0]));
+        };
+        return bookingRepository.findAll(specification, pageable).map(this::toAdminSummary);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public AdminBookingDetailDto getForAdministration(Long id) throws Exception {
+        Booking booking = getBookingById(id);
+        return toAdminDetail(booking);
+    }
+
+    private AdminBookingSummaryDto toAdminSummary(Booking booking) {
+        User owner = booking.getOwnerId() == null
+                ? null
+                : userRepository.findById(booking.getOwnerId()).orElse(null);
+        return new AdminBookingSummaryDto(
+                booking.getId(),
+                booking.getAccommodation().getId(),
+                booking.getOwnerId(),
+                owner == null ? null : owner.getName(),
+                owner == null ? null : owner.getEmail(),
+                booking.getStatusReservation(),
+                booking.getInitialDate(),
+                booking.getEndDate(),
+                booking.getCreationDate(),
+                booking.getExpiresDate(),
+                booking.getGuests() == null ? 0 : booking.getGuests().size()
+        );
+    }
+
+    private AdminBookingDetailDto toAdminDetail(Booking booking) {
+        AdminBookingSummaryDto summary = toAdminSummary(booking);
+        List<AdminBookingGuestDto> guests = booking.getGuests() == null
+                ? List.of()
+                : booking.getGuests().stream().map(this::toAdminGuest).toList();
+        return new AdminBookingDetailDto(
+                summary.id(),
+                summary.accommodationId(),
+                summary.ownerId(),
+                summary.ownerName(),
+                summary.ownerEmail(),
+                summary.status(),
+                summary.initialDate(),
+                summary.endDate(),
+                summary.creationDate(),
+                summary.expiresDate(),
+                guests
+        );
+    }
+
+    private AdminBookingGuestDto toAdminGuest(GuestBooking guestBooking) {
+        User guest = guestBooking.getGuest();
+        return new AdminBookingGuestDto(
+                guest.getId(),
+                guest.getName(),
+                guest.getEmail(),
+                guestBooking.isPaid(),
+                guestBooking.getPaymentDate()
+        );
+    }
+
+    @Override
+    public Booking createBooking(BookingDto request, String ownerId) {
         validateRentalTime(request);
         var accommodation = findAccommodation(request);
         validateAccommodationCapacity(request, accommodation);
@@ -95,8 +222,10 @@ public class BookingServiceImpl implements BookingService {
 
         var guestsBooking = buildGuestsForBooking(guests);
         var booking = buildBooking(accommodation, request, guestsBooking);
+        booking.setOwnerId(ownerId);
 
         Booking savedBooking = bookingRepository.save(booking);
+        accommodationRepository.save(accommodation);
         accommodationStatusSender.sendStatusUpdate(
                 savedBooking.getAccommodation().getId(),
                 StatusAccommodation.UNAVAILABLE
@@ -183,8 +312,11 @@ public class BookingServiceImpl implements BookingService {
         Booking booking = getBookingById(id);
         booking.setStatusReservation(StatusReservation.CANCELED);
         Booking savedBooking = bookingRepository.save(booking);
+        Accommodation accommodation = savedBooking.getAccommodation();
+        accommodation.setStatus(StatusAccommodation.AVAILABLE);
+        accommodationRepository.save(accommodation);
         accommodationStatusSender.sendStatusUpdate(
-                savedBooking.getAccommodation().getId(),
+                accommodation.getId(),
                 StatusAccommodation.AVAILABLE
         );
         return savedBooking;
@@ -243,8 +375,18 @@ public class BookingServiceImpl implements BookingService {
             throw new Exception("Usuário já efetuou o pagamento.");
         }
 
+        BigDecimal amount = calculateShareAmount(
+                booking.getAccommodation(), booking.getGuests().size());
+        PaymentGateway.PaymentResult payment = paymentGateway.charge(
+                new PaymentGateway.PaymentRequest(String.valueOf(bookingId), userId, amount));
+        if (payment.status() != PaymentStatus.APPROVED) {
+            throw new Exception("Pagamento recusado pelo provedor.");
+        }
+
         guestBooking.setPaid(true);
         guestBooking.setPaymentDate(LocalDateTime.now());
+        guestBooking.setPaymentTransactionId(payment.transactionId());
+        guestBooking.setPaymentProvider(payment.provider());
 
         boolean allGuestsPaid = booking.getGuests().stream().allMatch(GuestBooking::isPaid);
         if (booking.getGuests().size() == 1 || allGuestsPaid) {
@@ -312,7 +454,11 @@ public class BookingServiceImpl implements BookingService {
         int totalGuests = booking.getGuests() == null ? 0 : booking.getGuests().size();
         BigDecimal shareAmount = calculateShareAmount(booking.getAccommodation(), totalGuests);
 
-        BookingInvite invite = new BookingInvite();
+        List<BookingInvite> existingInvites = bookingInviteRepository
+                .findByBooking_IdAndGuest_Id(bookingId, request.guestId());
+        BookingInvite invite = existingInvites == null || existingInvites.isEmpty()
+                ? new BookingInvite()
+                : existingInvites.get(existingInvites.size() - 1);
         invite.setBooking(booking);
         invite.setGuest(guest);
         invite.setStatus(InviteStatus.PENDING);
@@ -326,10 +472,81 @@ public class BookingServiceImpl implements BookingService {
                 String.valueOf(savedInvite.getId()),
                 String.valueOf(booking.getId()),
                 guest.getId(),
+                guest.getName(),
+                guest.getEmail(),
                 savedInvite.getStatus(),
                 savedInvite.getShareAmount(),
-                savedInvite.getDeadline()
+                savedInvite.getDeadline(),
+                false,
+                false
         );
+    }
+
+    @Override
+    public List<BookingInviteResponseDto> getBookingInvites(Long bookingId) throws Exception {
+        if (!bookingRepository.existsById(bookingId)) {
+            throw new InviteNotFoundException("Reserva não encontrada");
+        }
+
+        Map<String, BookingInvite> invitesByGuest = new LinkedHashMap<>();
+        for (BookingInvite invite : bookingInviteRepository.findByBooking_Id(bookingId)) {
+            String guestId = invite.getGuest().getId();
+            BookingInvite current = invitesByGuest.get(guestId);
+            if (current == null || isNewer(invite, current)) {
+                invitesByGuest.put(guestId, invite);
+            }
+        }
+
+        Booking booking = bookingRepository.findById(bookingId).orElseThrow();
+        BigDecimal shareAmount = calculateShareAmount(
+                booking.getAccommodation(), booking.getGuests().size());
+        Map<String, BookingInviteResponseDto> participants = new LinkedHashMap<>();
+
+        for (GuestBooking participant : booking.getGuests()) {
+            User guest = participant.getGuest();
+            BookingInvite invite = invitesByGuest.get(guest.getId());
+            boolean owner = guest.getId().equals(booking.getOwnerId())
+                    || (booking.getOwnerId() == null && participants.isEmpty());
+            participants.put(guest.getId(), new BookingInviteResponseDto(
+                    invite == null ? null : String.valueOf(invite.getId()),
+                    String.valueOf(bookingId),
+                    guest.getId(),
+                    guest.getName(),
+                    guest.getEmail(),
+                    invite == null ? InviteStatus.ACCEPTED : invite.getStatus(),
+                    invite != null && invite.getShareAmount() != null
+                            ? invite.getShareAmount() : shareAmount,
+                    invite == null ? null : invite.getDeadline(),
+                    participant.isPaid(),
+                    owner
+            ));
+        }
+
+        for (BookingInvite invite : invitesByGuest.values()) {
+            User guest = invite.getGuest();
+            participants.putIfAbsent(guest.getId(), new BookingInviteResponseDto(
+                    String.valueOf(invite.getId()),
+                    String.valueOf(bookingId),
+                    guest.getId(),
+                    guest.getName(),
+                    guest.getEmail(),
+                    invite.getStatus(),
+                    invite.getShareAmount(),
+                    invite.getDeadline(),
+                    false,
+                    booking.getOwnerId() != null && guest.getId().equals(booking.getOwnerId())
+            ));
+        }
+
+        return participants.values().stream().toList();
+    }
+
+    private boolean isNewer(BookingInvite candidate, BookingInvite current) {
+        if (candidate.getCreatedAt() == null) {
+            return false;
+        }
+        return current.getCreatedAt() == null
+                || candidate.getCreatedAt().isAfter(current.getCreatedAt());
     }
 
     private boolean isColiving(AccommodationDetailsDto details) {
@@ -411,7 +628,9 @@ class InviteServiceImpl implements InviteService {
     @Override
     public List<InvitePendingResponseDto> listPendingInvites() {
         String guestId = SecurityUtil.getAuthenticatedUserId();
-        List<BookingInvite> invites = bookingInviteRepository.findByGuest_IdAndStatus(guestId, InviteStatus.PENDING);
+        List<BookingInvite> invites = bookingInviteRepository
+                .findByGuest_IdAndStatusAndBooking_StatusReservationNot(
+                        guestId, InviteStatus.PENDING, StatusReservation.CANCELED);
         if (invites == null || invites.isEmpty()) {
             return Collections.emptyList();
         }

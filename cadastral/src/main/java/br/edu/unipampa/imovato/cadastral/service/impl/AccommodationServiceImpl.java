@@ -48,16 +48,11 @@ public class AccommodationServiceImpl implements AccommodationService {
 	@Transactional
 	public void save(Accommodation accommodation, MultipartFile[] images) throws IOException {
 
-		List<String> urls = new ArrayList<>();
-
 		if (images != null && images.length > 0) {
 			List<MultipartFile> files = Arrays.asList(images);
 			List<String> uploadedUrls = imageService.uploadImages(accommodation.getId(), files);
-			urls.addAll(uploadedUrls);
-
+			accommodation.setImagesUrls(uploadedUrls);
 		}
-
-		accommodation.setImagesUrls(urls);
 
 		Accommodation savedWithImages = propertyRepository.save(accommodation);
 		accommodationSender.sendMessage(savedWithImages);
@@ -72,6 +67,11 @@ public class AccommodationServiceImpl implements AccommodationService {
 	@Override
 	public List<Accommodation> findByFilters(AccommodationFilterDTO filters) {
 		return propertyRepository.findByFilters(filters);
+	}
+
+	@Override
+	public List<Accommodation> findByAdminFilters(AccommodationFilterDTO filters) {
+		return propertyRepository.findByFilters(filters, false);
 	}
 
 	@Override
@@ -92,6 +92,11 @@ public class AccommodationServiceImpl implements AccommodationService {
 	@Override
 	public boolean existsByCodAddressAndNumber(String codeAddress, int number) {
 		return propertyRepository.existsByZipCodeAndStreetNumber(codeAddress, number);
+	}
+
+	@Override
+	public boolean existsByCodAddressAndNumberAndIdNot(String codeAddress, int number, String id) {
+		return propertyRepository.existsByZipCodeAndStreetNumberAndIdNot(codeAddress, number, id);
 	}
 
 	@Override

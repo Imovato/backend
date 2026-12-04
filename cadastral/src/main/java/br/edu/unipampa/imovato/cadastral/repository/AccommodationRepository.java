@@ -8,5 +8,7 @@ public interface AccommodationRepository extends JpaRepository<Accommodation, St
 
     boolean existsByZipCodeAndStreetNumber(String codeAddress, int streetNumber);
 
+    boolean existsByZipCodeAndStreetNumberAndIdNot(String codeAddress, int streetNumber, String id);
+
 
 }

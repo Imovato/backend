@@ -11,7 +11,7 @@ public class AccommodationStatusSender {
 
     private final RabbitTemplate rabbitTemplate;
 
-    @Value("${crud.rabbitmq.exchanges.exchangeAccommodations}")
+    @Value("${crud.rabbitmq.exchanges.exchangeAccommodationStatus}")
     private String exchange;
 
     public AccommodationStatusSender(RabbitTemplate rabbitTemplate) {

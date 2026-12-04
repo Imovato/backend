@@ -12,8 +12,13 @@ import br.edu.unipampa.imovato.transacional.service.RentService;
 import br.edu.unipampa.imovato.transacional.dto.InviteRespondRequestDto;
 import br.edu.unipampa.imovato.transacional.dto.InviteRespondResponseDto;
 import br.edu.unipampa.imovato.transacional.service.InviteService;
+import br.edu.unipampa.imovato.transacional.config.security.UserDetailsImpl;
 import br.edu.unipampa.imovato.transacional.dto.InvitePendingResponseDto;
 import br.edu.unipampa.imovato.transacional.dto.GuestCountResponseDto;
+import br.edu.unipampa.imovato.transacional.dto.AdminBookingDetailDto;
+import br.edu.unipampa.imovato.transacional.dto.AdminBookingFilter;
+import br.edu.unipampa.imovato.transacional.dto.AdminBookingSummaryDto;
+import br.edu.unipampa.imovato.transacional.enums.StatusReservation;
 import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,7 +27,12 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.data.domain.Sort;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -37,13 +47,48 @@ public class BookingResource {
         this.rentService = rentService;
     }
 
+    @PreAuthorize("hasRole('ROLE_ADMINISTRATOR')")
+    @GetMapping("/admin")
+    @Operation(summary = "Lista reservas para administração")
+    public ResponseEntity<Page<AdminBookingSummaryDto>> getAdminBookings(
+            @RequestParam(required = false) StatusReservation status,
+            @RequestParam(required = false) String accommodationId,
+            @RequestParam(required = false) String ownerId,
+            @RequestParam(required = false) LocalDate startDateFrom,
+            @RequestParam(required = false) LocalDate startDateTo,
+            @RequestParam(required = false) LocalDate endDateFrom,
+            @RequestParam(required = false) LocalDate endDateTo,
+            @PageableDefault(page = 0, size = 20, sort = "creationDate", direction = Sort.Direction.DESC)
+            Pageable pageable) {
+        AdminBookingFilter filter = new AdminBookingFilter(
+                status, accommodationId, ownerId,
+                startDateFrom, startDateTo, endDateFrom, endDateTo);
+        return ResponseEntity.ok(bookingService.findForAdministration(filter, pageable));
+    }
+
+    @PreAuthorize("hasRole('ROLE_ADMINISTRATOR')")
+    @GetMapping("/admin/{id}")
+    @Operation(summary = "Consulta uma reserva para administração")
+    public ResponseEntity<AdminBookingDetailDto> getAdminBooking(@PathVariable Long id) throws Exception {
+        return ResponseEntity.ok(bookingService.getForAdministration(id));
+    }
+
+    @PreAuthorize("hasRole('ROLE_ADMINISTRATOR')")
+    @PatchMapping("/admin/{id}/cancel")
+    @Operation(summary = "Cancela uma reserva como administrador")
+    public ResponseEntity<AdminBookingDetailDto> cancelAdminBooking(@PathVariable Long id) throws Exception {
+        bookingService.cancelBooking(id);
+        return ResponseEntity.ok(bookingService.getForAdministration(id));
+    }
+
 
 
     @PreAuthorize("hasAnyRole('ROLE_ADMINISTRATOR', 'GUEST')")
     @PostMapping
     @Operation(summary = "Cria uma reserva para uma propriedade existente")
     public ResponseEntity<Booking> createBooking(@RequestBody BookingDto request, Authentication authentication) {
-        Booking response = bookingService.createBooking(request);
+        UserDetailsImpl principal = (UserDetailsImpl) authentication.getPrincipal();
+        Booking response = bookingService.createBooking(request, principal.getUserId());
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -102,6 +147,14 @@ public class BookingResource {
             @RequestBody @Valid BookingInviteRequestDto request) throws Exception {
         BookingInviteResponseDto response = bookingService.createBookingInvite(bookingId, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @PreAuthorize("hasAnyRole('ROLE_ADMINISTRATOR', 'GUEST', 'ROLE_HOST')")
+    @GetMapping("/{bookingId}/invites")
+    @Operation(summary = "Lista os convites de uma reserva")
+    public ResponseEntity<List<BookingInviteResponseDto>> getInvites(
+            @PathVariable Long bookingId) throws Exception {
+        return ResponseEntity.ok(bookingService.getBookingInvites(bookingId));
     }
 
     @PreAuthorize("hasAnyRole('ROLE_ADMINISTRATOR', 'GUEST', 'ROLE_HOST')")

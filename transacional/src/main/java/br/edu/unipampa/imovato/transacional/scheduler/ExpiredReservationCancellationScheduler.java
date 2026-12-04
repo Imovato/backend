@@ -3,6 +3,9 @@ package br.edu.unipampa.imovato.transacional.scheduler;
 import br.edu.unipampa.imovato.transacional.entities.Booking;
 import br.edu.unipampa.imovato.transacional.enums.StatusReservation;
 import br.edu.unipampa.imovato.transacional.repository.BookingRepository;
+import br.edu.unipampa.imovato.transacional.repository.AccommodationRepository;
+import br.edu.unipampa.imovato.transacional.enums.StatusAccommodation;
+import br.edu.unipampa.imovato.transacional.sender.AccommodationStatusSender;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -15,9 +18,16 @@ import java.util.List;
 public class ExpiredReservationCancellationScheduler {
 
     private final BookingRepository repository;
+    private final AccommodationRepository accommodationRepository;
+    private final AccommodationStatusSender accommodationStatusSender;
 
-    public ExpiredReservationCancellationScheduler(BookingRepository repository) {
+    public ExpiredReservationCancellationScheduler(
+            BookingRepository repository,
+            AccommodationRepository accommodationRepository,
+            AccommodationStatusSender accommodationStatusSender) {
         this.repository = repository;
+        this.accommodationRepository = accommodationRepository;
+        this.accommodationStatusSender = accommodationStatusSender;
     }
 
     @Scheduled
@@ -30,7 +40,15 @@ public class ExpiredReservationCancellationScheduler {
             reservation.setStatusReservation(StatusReservation.CANCELED);
             repository.save(reservation);
 
-			log.info("Reservation {} was canceled because payment expired.", reservation.getId());
+			var accommodation = reservation.getAccommodation();
+			accommodation.setStatus(StatusAccommodation.AVAILABLE);
+			accommodationRepository.save(accommodation);
+			accommodationStatusSender.sendStatusUpdate(
+					accommodation.getId(),
+					StatusAccommodation.AVAILABLE
+			);
+
+			log.info("Reservation canceled because payment expired");
         }
     }
 }

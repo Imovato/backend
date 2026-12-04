@@ -65,7 +65,8 @@ public class AccommodationMapper {
                 entity.getBathroomCount(),
                 entity.isAllowsPets(),
                 entity.isSharedHosting(),
-                imageUrls
+                imageUrls,
+                entity.getStats()
         );
     }
 

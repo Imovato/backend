@@ -4,6 +4,8 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import br.edu.unipampa.imovato.cadastral.entities.User;
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.ToString;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -23,6 +25,8 @@ public class UserDetailsImpl implements UserDetails {
     private String fullName;
     private String username;
     @JsonIgnore
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
     private String password;
     private String email;
     private Collection<? extends GrantedAuthority> authorities;
