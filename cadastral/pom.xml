@@ -5,36 +5,50 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.4.2</version>
+        <version>4.2.0</version>
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
-    <groupId>com.imovato</groupId>
+    <groupId>br.edu.unipampa.imovato</groupId>
     <artifactId>cadastral</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>cadastral</name>
-    <description>Demo project for Spring Boot</description>
-    <url/>
+    <name>Imovato Cadastral Service</name>
+    <description>Cadastral microservice for user and accommodation registration, validation, persistence, and messaging.</description>
+    <url>https://github.com/Imovato/backend</url>
     <licenses>
         <license/>
     </licenses>
     <developers>
-        <developer/>
+        <developer><id>SamuelModesto</id><name>SamuelModesto</name><url>https://github.com/SamuelModesto</url></developer>
+        <developer><id>matt-balda</id><name>matt-balda</name><url>https://github.com/matt-balda</url></developer>
+        <developer><id>auri-gabriel</id><name>auri-gabriel</name><url>https://github.com/auri-gabriel</url></developer>
+        <developer><id>fell-lucas</id><name>fell-lucas</name><url>https://github.com/fell-lucas</url></developer>
+        <developer><id>joaoemiliovilla</id><name>joaoemiliovilla</name><url>https://github.com/joaoemiliovilla</url></developer>
+        <developer><id>IgorDalepiane</id><name>IgorDalepiane</name><url>https://github.com/IgorDalepiane</url></developer>
+        <developer><id>JMerlugoF</id><name>JMerlugoF</name><url>https://github.com/JMerlugoF</url></developer>
     </developers>
     <scm>
         <connection/>
         <developerConnection/>
         <tag/>
-        <url/>
+        <url>https://github.com/Imovato/backend</url>
     </scm>
     <properties>
-        <java.version>21</java.version>
-        <spring-cloud.version>2024.0.0</spring-cloud.version>
+        <java.version>25</java.version>
+        <spring-cloud.version>2026.0.0</spring-cloud.version>
         <sonar.coverage.jacoco.xmlReportPaths>target/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
     </properties>
     <dependencies>
         <dependency>
             <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-autoconfigure</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-amqp</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.amqp</groupId>
+            <artifactId>spring-rabbit</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -61,12 +75,17 @@
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
-            <version>1.18.24</version>
+            <version>${lombok.version}</version>
             <scope>provided</scope>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa-test</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -82,14 +101,8 @@
         <dependency>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-            <version>2.6.0</version>
+            <version>3.2.1</version>
         </dependency>
-        <dependency>
-            <groupId>jakarta.validation</groupId>
-            <artifactId>jakarta.validation-api</artifactId>
-            <version>2.0.2</version>
-        </dependency>
-
         <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
@@ -187,6 +200,7 @@
             <plugin>
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
+                <version>0.8.16</version>
                 <executions>
                     <execution>
                         <id>prepare-agent</id>
