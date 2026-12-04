@@ -100,9 +100,9 @@ public class BookingResource {
 
     @PreAuthorize("hasRole('ROLE_ADMINISTRATOR')")
     @PostMapping("/forcar/cancelamento/{idReserva}")
-    public ResponseEntity<String> forcarCancelamento(@PathVariable Long idReserva) throws Exception {
-        Booking reserva = bookingService.cancelBooking(idReserva);
-        return ResponseEntity.ok("Reserva " + reserva.getId() + " foi cancelada com sucesso.");
+    public ResponseEntity<String> forceCancellation(@PathVariable("idReserva") Long reservationId) throws Exception {
+		Booking booking = bookingService.cancelBooking(reservationId);
+		return ResponseEntity.ok("Reserva " + booking.getId() + " foi cancelada com sucesso.");
     }
 
     @PreAuthorize("hasAnyRole('ROLE_ADMINISTRATOR', 'GUEST')")
