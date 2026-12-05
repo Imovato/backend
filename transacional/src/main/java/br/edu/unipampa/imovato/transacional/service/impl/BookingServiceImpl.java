@@ -269,8 +269,7 @@ public class BookingServiceImpl implements BookingService {
     }
 
     protected void verifyAccommodationStats(Accommodation accommodation) {
-        if (accommodation.getStatus().equals(StatusAccommodation.BOOKING)
-                || accommodation.getStatus().equals(StatusAccommodation.RENTED)) {
+        if (accommodation.getStatus() != StatusAccommodation.AVAILABLE) {
             throw new RuntimeException(ACCOMMODATION_NOT_AVAILABLE);
         }
     }
