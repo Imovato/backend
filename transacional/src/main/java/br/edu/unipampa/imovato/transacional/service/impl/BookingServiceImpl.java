@@ -332,7 +332,23 @@ public class BookingServiceImpl implements BookingService {
 
     @Override
     public Booking getBookingById(Long id) throws Exception {
-        return bookingRepository.findById(id).orElseThrow(() -> new Exception(BOOKING_NOT_FOUND_MSG + id));
+        Booking booking = bookingRepository.findById(id)
+                .orElseThrow(() -> new Exception(BOOKING_NOT_FOUND_MSG + id));
+        authorizeBookingAccess(booking);
+        return booking;
+    }
+
+    private void authorizeBookingAccess(Booking booking) {
+        if (SecurityUtil.isAuthenticatedAdmin()) {
+            return;
+        }
+        String userId = SecurityUtil.getAuthenticatedUserId();
+        boolean participant = booking.getGuests() != null && booking.getGuests().stream()
+                .anyMatch(guest -> guest.getGuest() != null
+                        && userId.equals(guest.getGuest().getId()));
+        if (!participant && !userId.equals(booking.getOwnerId())) {
+            throw new BookingForbiddenException("Você não pode consultar esta reserva");
+        }
     }
 
     @Override
@@ -532,9 +548,9 @@ public class BookingServiceImpl implements BookingService {
 
     @Override
     public List<BookingInviteResponseDto> getBookingInvites(Long bookingId) throws Exception {
-        if (!bookingRepository.existsById(bookingId)) {
-            throw new InviteNotFoundException("Reserva não encontrada");
-        }
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new InviteNotFoundException("Reserva não encontrada"));
+        authorizeBookingAccess(booking);
 
         Map<String, BookingInvite> invitesByGuest = new LinkedHashMap<>();
         for (BookingInvite invite : bookingInviteRepository.findByBooking_Id(bookingId)) {
@@ -545,7 +561,6 @@ public class BookingServiceImpl implements BookingService {
             }
         }
 
-        Booking booking = bookingRepository.findById(bookingId).orElseThrow();
         BigDecimal shareAmount = calculateShareAmount(booking);
         Map<String, BookingInviteResponseDto> participants = new LinkedHashMap<>();
 
