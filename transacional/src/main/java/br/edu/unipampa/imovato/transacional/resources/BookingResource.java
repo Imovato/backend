@@ -177,7 +177,7 @@ class InviteResource {
         this.inviteService = inviteService;
     }
 
-    @PreAuthorize("hasAnyRole('ROLE_ADMINISTRATOR', 'GUEST', 'HOST')")
+    @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'GUEST', 'HOST')")
     @PatchMapping("/{inviteId}/respond")
     @Operation(summary = "Responde a um convite de reserva")
     public ResponseEntity<InviteRespondResponseDto> respondToInvite(
@@ -187,14 +187,14 @@ class InviteResource {
         return ResponseEntity.ok(response);
     }
 
-    @PreAuthorize("hasAnyRole('ROLE_ADMINISTRATOR', 'GUEST', 'HOST')")
+    @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'GUEST', 'HOST')")
     @GetMapping("/pending")
     @Operation(summary = "Lista convites pendentes do usuário logado")
     public ResponseEntity<List<InvitePendingResponseDto>> listPendingInvites() {
         return ResponseEntity.ok(inviteService.listPendingInvites());
     }
 
-    @PreAuthorize("hasAnyRole('ROLE_ADMINISTRATOR', 'GUEST', 'HOST')")
+    @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'GUEST', 'HOST')")
     @DeleteMapping("/{inviteId}")
     @Operation(summary = "Cancela um convite ou remove o próprio participante")
     public ResponseEntity<Void> cancelInvite(@PathVariable Long inviteId) {
