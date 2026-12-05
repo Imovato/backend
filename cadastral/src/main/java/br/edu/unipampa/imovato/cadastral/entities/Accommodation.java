@@ -63,6 +63,8 @@ public class Accommodation {
 
     private Long statusVersion;
 
+    private boolean administrativelyUnavailable;
+
     @Version
     private Long version;
 
