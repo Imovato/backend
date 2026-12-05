@@ -1,7 +1,6 @@
 package br.edu.unipampa.imovato.cadastral.service.impl;
 
 import br.edu.unipampa.imovato.cadastral.dto.AccommodationFilterDTO;
-import br.edu.unipampa.imovato.cadastral.entities.Accommodation;
 import br.edu.unipampa.imovato.cadastral.enums.AccommodationType;
 import br.edu.unipampa.imovato.cadastral.enums.AccommodationStats;
 import br.edu.unipampa.imovato.cadastral.repository.AccommodationRepository;
@@ -144,7 +143,7 @@ class AccommodationServiceFilterTest {
 		List<Accommodation> result = accommodationService.findByFilters(filters);
 
 		assertEquals(2, result.size());
-		assertTrue(result.stream().allMatch(Accommodation::isAllowsPets));
+		assertTrue(result.stream().allMatch(accommodation -> accommodation.isAllowsPets()));
 	}
 
 	@Test

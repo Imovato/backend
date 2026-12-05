@@ -481,7 +481,7 @@ public class BookingServiceImpl implements BookingService {
         guestBooking.setPaymentProvider(payment.provider());
         guestBooking.setPaymentAmount(amount.doubleValue());
 
-        boolean allGuestsPaid = booking.getGuests().stream().allMatch(GuestBooking::isPaid);
+        boolean allGuestsPaid = booking.getGuests().stream().allMatch(guestBooking -> guestBooking.isPaid());
         if (booking.getGuests().size() == 1 || allGuestsPaid) {
             booking.setStatusReservation(StatusReservation.CONFIRMED);
         }
