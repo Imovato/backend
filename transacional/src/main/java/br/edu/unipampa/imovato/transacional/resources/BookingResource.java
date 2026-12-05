@@ -47,7 +47,7 @@ public class BookingResource {
         this.rentService = rentService;
     }
 
-    @PreAuthorize("hasRole('ROLE_ADMINISTRATOR')")
+    @PreAuthorize("hasRole('ADMINISTRATOR')")
     @GetMapping("/admin")
     @Operation(summary = "Lista reservas para administração")
     public ResponseEntity<Page<AdminBookingSummaryDto>> getAdminBookings(
@@ -66,14 +66,14 @@ public class BookingResource {
         return ResponseEntity.ok(bookingService.findForAdministration(filter, pageable));
     }
 
-    @PreAuthorize("hasRole('ROLE_ADMINISTRATOR')")
+    @PreAuthorize("hasRole('ADMINISTRATOR')")
     @GetMapping("/admin/{id}")
     @Operation(summary = "Consulta uma reserva para administração")
     public ResponseEntity<AdminBookingDetailDto> getAdminBooking(@PathVariable Long id) throws Exception {
         return ResponseEntity.ok(bookingService.getForAdministration(id));
     }
 
-    @PreAuthorize("hasRole('ROLE_ADMINISTRATOR')")
+    @PreAuthorize("hasRole('ADMINISTRATOR')")
     @PatchMapping("/admin/{id}/cancel")
     @Operation(summary = "Cancela uma reserva como administrador")
     public ResponseEntity<AdminBookingDetailDto> cancelAdminBooking(@PathVariable Long id) throws Exception {
@@ -83,7 +83,7 @@ public class BookingResource {
 
 
 
-    @PreAuthorize("hasAnyRole('ROLE_ADMINISTRATOR', 'GUEST')")
+    @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'GUEST')")
     @PostMapping
     @Operation(summary = "Cria uma reserva para uma propriedade existente")
     public ResponseEntity<Booking> createBooking(@RequestBody BookingDto request, Authentication authentication) {
@@ -92,14 +92,14 @@ public class BookingResource {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    @PreAuthorize("hasAnyRole('ROLE_ADMINISTRATOR', 'GUEST')")
+    @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'GUEST')")
     @PostMapping("/checkin/{idBooking}")
     @Operation(summary = "Faz checkin em uma reserva existente")
     public ResponseEntity<RentResponse> checkin(@PathVariable @Valid Long idBooking) {
         return new ResponseEntity<>(rentService.processCheckin(idBooking), HttpStatus.CREATED);
     }
 
-    @PreAuthorize("hasAnyRole('ROLE_ADMINISTRATOR', 'GUEST')")
+    @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'GUEST')")
     @GetMapping("/user/{userId}")
     @Operation(summary = "Lista propriedades reservadas por um usuário")
     public ResponseEntity<List<ReservedPropertyDto>> getReservedPropertiesByUser(@PathVariable String userId) throws Exception {
@@ -107,7 +107,7 @@ public class BookingResource {
         return ResponseEntity.ok(reservedProperties);
     }
 
-    @PreAuthorize("hasAnyRole('ROLE_ADMINISTRATOR', 'GUEST', 'ROLE_HOST')")
+    @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'GUEST', 'HOST')")
     @Operation(summary = "Consulta uma reserva existente")
     @GetMapping("/{id}")
     public ResponseEntity<BookingDto> getBookingById(@PathVariable Long id) throws Exception {
@@ -116,7 +116,7 @@ public class BookingResource {
         return ResponseEntity.ok(BookingMapper.toDto(booking));
     }
 
-    @PreAuthorize("hasAnyRole('ROLE_ADMINISTRATOR', 'GUEST', 'ROLE_HOST')")
+    @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'GUEST', 'HOST')")
     @Operation(summary = "Cancela uma reserva existente")
     @PatchMapping("/{id}/cancel")
     public ResponseEntity<BookingDto> cancelBookingById(@PathVariable Long id) throws Exception {
@@ -124,7 +124,7 @@ public class BookingResource {
         return ResponseEntity.ok(BookingMapper.toDto(booking));
     }
 
-    @PreAuthorize("hasAnyRole('ROLE_ADMINISTRATOR', 'GUEST')")
+    @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'GUEST')")
     @PatchMapping("/{id}/pay/{userId}")
     @Operation(summary = "Realiza o pagamento de uma reserva")
     public ResponseEntity<BookingDto> payBooking(@PathVariable Long id, @PathVariable String userId) throws Exception {
@@ -132,14 +132,14 @@ public class BookingResource {
         return ResponseEntity.ok(bookingDto);
     }
 
-    @PreAuthorize("hasRole('ROLE_ADMINISTRATOR')")
+    @PreAuthorize("hasRole('ADMINISTRATOR')")
     @PostMapping("/forcar/cancelamento/{idReserva}")
     public ResponseEntity<String> forceCancellation(@PathVariable("idReserva") Long reservationId) throws Exception {
 		Booking booking = bookingService.cancelBooking(reservationId);
 		return ResponseEntity.ok("Reserva " + booking.getId() + " foi cancelada com sucesso.");
     }
 
-    @PreAuthorize("hasAnyRole('ROLE_ADMINISTRATOR', 'GUEST')")
+    @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'GUEST')")
     @PostMapping("/{bookingId}/invites")
     @Operation(summary = "Cria um convite para uma reserva existente")
     public ResponseEntity<BookingInviteResponseDto> createInvite(
@@ -149,7 +149,7 @@ public class BookingResource {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    @PreAuthorize("hasAnyRole('ROLE_ADMINISTRATOR', 'GUEST', 'ROLE_HOST')")
+    @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'GUEST', 'HOST')")
     @GetMapping("/{bookingId}/invites")
     @Operation(summary = "Lista os convites de uma reserva")
     public ResponseEntity<List<BookingInviteResponseDto>> getInvites(
@@ -157,7 +157,7 @@ public class BookingResource {
         return ResponseEntity.ok(bookingService.getBookingInvites(bookingId));
     }
 
-    @PreAuthorize("hasAnyRole('ROLE_ADMINISTRATOR', 'GUEST', 'ROLE_HOST')")
+    @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'GUEST', 'HOST')")
     @GetMapping("/{id}/guests/count")
     @Operation(summary = "Retorna a quantidade de convidados de uma reserva")
     public ResponseEntity<GuestCountResponseDto> getGuestCount(@PathVariable Long id) throws Exception {
