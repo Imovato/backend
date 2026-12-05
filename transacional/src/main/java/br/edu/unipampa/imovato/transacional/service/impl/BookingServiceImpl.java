@@ -559,7 +559,7 @@ public class BookingServiceImpl implements BookingService {
 
         User guest = userRepository.findById(request.guestId())
                 .orElseThrow(() -> new InviteBadRequestException(USER_NOT_FOUND));
-        if (guest.getStats() == UserStats.UNAVAILABLE) {
+        if (guest.getStats() != UserStats.AVAILABLE) {
             throw new InviteBadRequestException("O usuário convidado está desativado");
         }
 
@@ -727,10 +727,7 @@ class InviteServiceImpl implements InviteService {
     private final AccommodationClient accommodationClient;
     private final BookingRepository bookingRepository;
 
-    InviteServiceImpl(BookingInviteRepository bookingInviteRepository, AccommodationClient accommodationClient) {
-        this(bookingInviteRepository, accommodationClient, null);
-    }
-
+    @Autowired
     InviteServiceImpl(BookingInviteRepository bookingInviteRepository,
                       AccommodationClient accommodationClient,
                       BookingRepository bookingRepository) {
@@ -742,7 +739,7 @@ class InviteServiceImpl implements InviteService {
     @Override
     @Transactional
     public InviteRespondResponseDto respondToInvite(Long inviteId, InviteRespondRequestDto request) {
-        BookingInvite invite = bookingInviteRepository.findById(inviteId)
+        BookingInvite invite = bookingInviteRepository.findByIdForUpdate(inviteId)
                 .orElseThrow(() -> new InviteNotFoundException("Convite não encontrado"));
 
         String authenticatedUserId = SecurityUtil.getAuthenticatedUserId();
@@ -770,7 +767,7 @@ class InviteServiceImpl implements InviteService {
             if (invite.getGuest() == null || invite.getGuest().getStats() != UserStats.AVAILABLE) {
                 throw new InviteConflictException("O usuário convidado está desativado");
             }
-            if (booking == null || bookingRepository == null) {
+            if (booking == null) {
                 throw new InviteConflictException("A reserva deste convite não está disponível");
             }
             booking = bookingRepository.findByIdForUpdate(booking.getId())
@@ -809,7 +806,7 @@ class InviteServiceImpl implements InviteService {
     @Override
     @Transactional
     public void cancelInvite(Long inviteId) {
-        BookingInvite invite = bookingInviteRepository.findById(inviteId)
+        BookingInvite invite = bookingInviteRepository.findByIdForUpdate(inviteId)
                 .orElseThrow(() -> new InviteNotFoundException("Convite não encontrado"));
 
         Booking booking = invite.getBooking();
