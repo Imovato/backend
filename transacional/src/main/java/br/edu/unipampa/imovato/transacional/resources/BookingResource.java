@@ -125,10 +125,11 @@ public class BookingResource {
     }
 
     @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'GUEST')")
-    @PatchMapping("/{id}/pay/{userId}")
+    @PatchMapping("/{id}/pay")
     @Operation(summary = "Realiza o pagamento de uma reserva")
-    public ResponseEntity<BookingDto> payBooking(@PathVariable Long id, @PathVariable String userId) throws Exception {
-        BookingDto bookingDto = bookingService.payBooking(id, userId);
+    public ResponseEntity<BookingDto> payBooking(@PathVariable Long id, Authentication authentication) throws Exception {
+        UserDetailsImpl principal = (UserDetailsImpl) authentication.getPrincipal();
+        BookingDto bookingDto = bookingService.payBooking(id, principal.getUserId());
         return ResponseEntity.ok(bookingDto);
     }
 
