@@ -1,5 +1,6 @@
 package br.edu.unipampa.imovato.cadastral.service.impl;
 
+import br.edu.unipampa.imovato.cadastral.entities.Accommodation;
 import br.edu.unipampa.imovato.cadastral.dto.AccommodationFilterDTO;
 import br.edu.unipampa.imovato.cadastral.enums.AccommodationType;
 import br.edu.unipampa.imovato.cadastral.enums.AccommodationStats;
