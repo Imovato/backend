@@ -1,7 +1,7 @@
 @startuml
 title Imovato - Production-like Compose Deployment
 node "EC2 / container host" {
-  artifact Gateway : port 80
+  artifact Gateway
   artifact Discovery
   artifact Cadastral
   artifact Transacional
