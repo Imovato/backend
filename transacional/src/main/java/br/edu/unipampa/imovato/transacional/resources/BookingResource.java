@@ -193,4 +193,12 @@ class InviteResource {
         return ResponseEntity.ok(inviteService.listPendingInvites());
     }
 
+    @PreAuthorize("hasAnyRole('ROLE_ADMINISTRATOR', 'GUEST', 'HOST')")
+    @DeleteMapping("/{inviteId}")
+    @Operation(summary = "Cancela um convite ou remove o próprio participante")
+    public ResponseEntity<Void> cancelInvite(@PathVariable Long inviteId) {
+        inviteService.cancelInvite(inviteId);
+        return ResponseEntity.noContent().build();
+    }
+
 }
