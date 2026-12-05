@@ -27,6 +27,8 @@ import br.edu.unipampa.imovato.transacional.exceptions.InviteBadRequestException
 import br.edu.unipampa.imovato.transacional.exceptions.InviteNotFoundException;
 import br.edu.unipampa.imovato.transacional.exceptions.InviteConflictException;
 import br.edu.unipampa.imovato.transacional.exceptions.InviteForbiddenException;
+import br.edu.unipampa.imovato.transacional.exceptions.BookingConflictException;
+import br.edu.unipampa.imovato.transacional.exceptions.BookingForbiddenException;
 import br.edu.unipampa.imovato.transacional.mapper.BookingMapper;
 import br.edu.unipampa.imovato.transacional.repository.AccommodationRepository;
 import br.edu.unipampa.imovato.transacional.repository.BookingRepository;
@@ -309,8 +311,19 @@ public class BookingServiceImpl implements BookingService {
     }
 
     @Override
+    @Transactional
     public Booking cancelBooking(Long id) throws Exception {
         Booking booking = getBookingById(id);
+
+        if (!SecurityUtil.isAuthenticatedAdmin()
+                && !SecurityUtil.getAuthenticatedUserId().equals(booking.getOwnerId())) {
+            throw new BookingForbiddenException("Somente o responsável pela reserva ou um administrador pode cancelá-la");
+        }
+        if (booking.getStatusReservation() != StatusReservation.WAITING_PAYMENT
+                && booking.getStatusReservation() != StatusReservation.CONFIRMED) {
+            throw new BookingConflictException("A reserva não pode ser cancelada no estado atual");
+        }
+
         booking.setStatusReservation(StatusReservation.CANCELED);
         Booking savedBooking = bookingRepository.save(booking);
         Accommodation accommodation = savedBooking.getAccommodation();
