@@ -19,7 +19,10 @@ public class AccommodationStatusSender {
     }
 
     public void sendStatusUpdate(String accommodationId, StatusAccommodation status) {
-        AccommodationStatusUpdateDto dto = new AccommodationStatusUpdateDto(accommodationId, status);
+        AccommodationStatusUpdateDto dto = new AccommodationStatusUpdateDto(
+                accommodationId,
+                status == StatusAccommodation.AVAILABLE
+        );
         rabbitTemplate.convertAndSend(exchange, "", dto);
     }
 }

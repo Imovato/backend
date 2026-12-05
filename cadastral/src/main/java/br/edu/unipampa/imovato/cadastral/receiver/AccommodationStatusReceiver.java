@@ -2,6 +2,7 @@ package br.edu.unipampa.imovato.cadastral.receiver;
 
 import br.edu.unipampa.imovato.cadastral.dto.AccommodationStatusUpdateDto;
 import br.edu.unipampa.imovato.cadastral.entities.Accommodation;
+import br.edu.unipampa.imovato.cadastral.enums.AccommodationStats;
 import br.edu.unipampa.imovato.cadastral.repository.AccommodationRepository;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.messaging.handler.annotation.Payload;
@@ -26,7 +27,9 @@ public class AccommodationStatusReceiver {
         }
 
         Accommodation accommodation = accommodationOptional.get();
-        accommodation.setStats(dto.stats());
+        accommodation.setStats(dto.available()
+                ? AccommodationStats.AVAILABLE
+                : AccommodationStats.UNAVAILABLE);
         accommodationRepository.save(accommodation);
     }
 }
