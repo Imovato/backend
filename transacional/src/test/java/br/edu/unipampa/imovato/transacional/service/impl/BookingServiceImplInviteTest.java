@@ -70,9 +70,13 @@ class BookingServiceImplInviteTest {
         guest.setName("Ana Souza");
         guest.setEmail("ana@example.com");
         GuestBooking existingGuest = new GuestBooking();
-        existingGuest.setGuest(guest);
+        User owner = new User();
+        owner.setId("owner-1");
+        existingGuest.setGuest(owner);
         existingGuest.setReservation(booking);
         booking.setGuests(List.of(existingGuest));
+        booking.setOwnerId("owner-1");
+        booking.setStatusReservation(br.edu.unipampa.imovato.transacional.enums.StatusReservation.WAITING_PAYMENT);
 
         AccommodationDetailsDto details = new AccommodationDetailsDto(
                 "acc-1",
@@ -109,7 +113,11 @@ class BookingServiceImplInviteTest {
 
         when(bookingInviteRepository.save(any(BookingInvite.class))).thenReturn(savedInvite);
 
-        BookingInviteResponseDto response = service.createBookingInvite(10L, new BookingInviteRequestDto("guest-1"));
+        BookingInviteResponseDto response;
+        try (var security = Mockito.mockStatic(SecurityUtil.class)) {
+            security.when(SecurityUtil::isAuthenticatedAdmin).thenReturn(true);
+            response = service.createBookingInvite(10L, new BookingInviteRequestDto("guest-1"));
+        }
 
         assertThat(response.inviteId()).isEqualTo("50");
         assertThat(response.bookingId()).isEqualTo("10");
@@ -120,9 +128,11 @@ class BookingServiceImplInviteTest {
     @Test
     void respondToInviteAcceptsPendingInvite() {
         BookingInviteRepository bookingInviteRepository = Mockito.mock(BookingInviteRepository.class);
+        AccommodationClient accommodationClient = Mockito.mock(AccommodationClient.class);
         InviteServiceImpl inviteService = new InviteServiceImpl(
                 bookingInviteRepository,
-                Mockito.mock(AccommodationClient.class));
+                accommodationClient,
+                Mockito.mock(BookingRepository.class));
 
         BookingInvite invite = new BookingInvite();
         invite.setId(99L);
@@ -130,6 +140,18 @@ class BookingServiceImplInviteTest {
         User guest = new User();
         guest.setId("guest-1");
         invite.setGuest(guest);
+        Accommodation accommodation = new Accommodation();
+        accommodation.setId("acc-1");
+        accommodation.setGuestCapacity(2);
+        Booking booking = new Booking();
+        booking.setAccommodation(accommodation);
+        booking.setStatusReservation(br.edu.unipampa.imovato.transacional.enums.StatusReservation.WAITING_PAYMENT);
+        booking.setGuests(new ArrayList<>());
+        invite.setBooking(booking);
+
+        when(accommodationClient.getAccommodationById("acc-1")).thenReturn(new AccommodationDetailsDto(
+                "acc-1", "title", "neighborhood", "cod", "city", "description", "address", "state",
+                BigDecimal.valueOf(1000), 1, 1, "COLIVING", 2, 1, 1, true, true, List.of()));
 
         when(bookingInviteRepository.findById(99L)).thenReturn(Optional.of(invite));
         when(bookingInviteRepository.save(any(BookingInvite.class))).thenAnswer(invocation -> invocation.getArgument(0));
