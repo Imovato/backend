@@ -85,6 +85,7 @@ public class BookingServiceImpl implements BookingService {
     GuestBookingRepository guestBookingRepository;
     private final PaymentGateway paymentGateway;
     private final RefundService refundService;
+    private final CancellationService cancellationService;
 
     @Autowired
     public BookingServiceImpl(
@@ -97,7 +98,8 @@ public class BookingServiceImpl implements BookingService {
             BookingInviteRepository bookingInviteRepository,
             GuestBookingRepository guestBookingRepository,
             PaymentGateway paymentGateway,
-            RefundService refundService) {
+            RefundService refundService,
+            CancellationService cancellationService) {
         this.accommodationRepository = accommodationRepository;
         this.userRepository = userRepository;
         this.bookingRepository = bookingRepository;
@@ -108,6 +110,18 @@ public class BookingServiceImpl implements BookingService {
         this.guestBookingRepository = guestBookingRepository;
         this.paymentGateway = paymentGateway;
         this.refundService = refundService;
+        this.cancellationService = cancellationService;
+    }
+
+    public BookingServiceImpl(
+            AccommodationRepository accommodationRepository, UserRepository userRepository,
+            BookingRepository bookingRepository, UserService userService,
+            AccommodationClient accommodationClient, AccommodationStatusSender accommodationStatusSender,
+            BookingInviteRepository bookingInviteRepository, GuestBookingRepository guestBookingRepository,
+            PaymentGateway paymentGateway, RefundService refundService) {
+        this(accommodationRepository, userRepository, bookingRepository, userService, accommodationClient,
+                accommodationStatusSender, bookingInviteRepository, guestBookingRepository,
+                paymentGateway, refundService, null);
     }
 
     public BookingServiceImpl(
@@ -122,7 +136,7 @@ public class BookingServiceImpl implements BookingService {
             PaymentGateway paymentGateway) {
         this(accommodationRepository, userRepository, bookingRepository, userService,
                 accommodationClient, accommodationStatusSender, bookingInviteRepository,
-                guestBookingRepository, paymentGateway, null);
+                guestBookingRepository, paymentGateway, null, null);
     }
 
     public BookingServiceImpl(
@@ -375,59 +389,14 @@ public class BookingServiceImpl implements BookingService {
     @Override
     @Transactional
     public Booking cancelBooking(Long id) throws Exception {
-        Booking booking = bookingRepository.findByIdForUpdate(id)
-                .orElseThrow(() -> new Exception(BOOKING_NOT_FOUND_MSG + id));
-
-        if (!SecurityUtil.isAuthenticatedAdmin()
-                && !SecurityUtil.getAuthenticatedUserId().equals(booking.getOwnerId())) {
-            throw new BookingForbiddenException("Somente o responsável pela reserva ou um administrador pode cancelá-la");
+        if (cancellationService == null) {
+            throw new IllegalStateException("Cancellation service is not configured");
         }
-        if (booking.getStatusReservation() != StatusReservation.WAITING_PAYMENT
-                && booking.getStatusReservation() != StatusReservation.CONFIRMED) {
-            throw new BookingConflictException("A reserva não pode ser cancelada no estado atual");
+        Booking requested = cancellationService.request(id);
+        if (requested.getStatusReservation() == StatusReservation.CANCELED) {
+            return requested;
         }
-
-        if (booking.getStatusReservation() == StatusReservation.CONFIRMED) {
-            refundPaidParticipants(booking);
-        }
-
-        booking.setStatusReservation(StatusReservation.CANCELED);
-        Booking savedBooking = bookingRepository.save(booking);
-        Accommodation accommodation = savedBooking.getAccommodation();
-        accommodation.setStatus(StatusAccommodation.AVAILABLE);
-        accommodationRepository.save(accommodation);
-        accommodationStatusSender.sendStatusUpdate(
-                accommodation.getId(),
-                StatusAccommodation.AVAILABLE
-        );
-        return savedBooking;
-    }
-
-    private void refundPaidParticipants(Booking booking) {
-        if (refundService == null) {
-            throw new IllegalStateException("Refund service is not configured");
-        }
-        if (booking.getGuests() == null) {
-            return;
-        }
-        for (GuestBooking participant : booking.getGuests()) {
-            if (!participant.isPaid()) {
-                continue;
-            }
-            if (participant.getRefundTransactionId() != null
-                    && !participant.getRefundTransactionId().isBlank()) {
-                continue;
-            }
-            BigDecimal amount = participant.getPaymentAmount() == null
-                    ? calculateShareAmount(booking)
-                    : BigDecimal.valueOf(participant.getPaymentAmount());
-            refundService.refundParticipant(
-                    participant.getId(),
-                    String.valueOf(booking.getId()),
-                    participant.getGuest().getId(),
-                    participant.getPaymentTransactionId(),
-                    amount);
-        }
+        return cancellationService.process(id);
     }
 
     @Override
