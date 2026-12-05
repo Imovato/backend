@@ -31,6 +31,7 @@ public class UserServiceImpl implements UserService {
 	@Override
 	@Transactional
 	public void save(User user) {
+		user.setEventVersion(user.getEventVersion() + 1);
 		User userSaved = userRepository.save(user);
 		userSender.sendMessage(userSaved);
 	}
@@ -45,6 +46,7 @@ public class UserServiceImpl implements UserService {
 		User user = userRepository.findById(id)
 				.orElseThrow(() -> new EntityNotFoundException("User not found with id: " + id));
 		user.setStats(UserStats.UNAVAILABLE);
+		user.setEventVersion(user.getEventVersion() + 1);
 		userRepository.save(user);
 		userSender.sendMessage(user);
 	}

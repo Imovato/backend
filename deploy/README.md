@@ -60,6 +60,10 @@ rede privada do Compose; PostgreSQL é fornecido pelo RDS.
    docker compose --env-file .env -f docker-compose.prod.yml ps
    ```
 
+   Compose starts the one-shot `db-migrations` service first. On the first
+   deployment it baselines the existing non-empty RDS database at Flyway
+   version `0`; subsequent deployments apply only new versioned SQL files.
+
 Depois, a API estará disponível em `http://<elastic-ip>/` pelo Gateway.
 
 ## Atualizações e operação
@@ -69,6 +73,18 @@ bash deploy/update.sh
 docker compose --env-file .env -f docker-compose.prod.yml logs -f gateway
 docker compose --env-file .env -f docker-compose.prod.yml restart cadastral
 ```
+
+Check migration status after an update:
+
+```bash
+docker compose --env-file .env -f docker-compose.prod.yml ps db-migrations
+docker compose --env-file .env -f docker-compose.prod.yml logs db-migrations
+```
+
+If a migration fails, the application services remain blocked by their
+`service_completed_successfully` dependency. Do not bypass the migration
+container or restore `ddl-auto: update`; inspect the failed migration, take an
+RDS snapshot, correct the migration, and deploy again.
 
 As imagens ficam em `/opt/imovato/data/uploads`. Os dois serviços usam PostgreSQL no
 endpoint RDS configurado em `.env`, com os schemas `cadastral` e `transacional`.

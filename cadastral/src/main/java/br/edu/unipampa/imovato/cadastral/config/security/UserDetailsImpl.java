@@ -2,6 +2,7 @@ package br.edu.unipampa.imovato.cadastral.config.security;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import br.edu.unipampa.imovato.cadastral.entities.User;
+import br.edu.unipampa.imovato.cadastral.enums.UserStats;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -30,6 +31,7 @@ public class UserDetailsImpl implements UserDetails {
     private String password;
     private String email;
     private Collection<? extends GrantedAuthority> authorities;
+    private boolean enabled;
 
     public static UserDetailsImpl build(User user) {
         List<GrantedAuthority> authorities = user.getRoles().stream()
@@ -42,7 +44,8 @@ public class UserDetailsImpl implements UserDetails {
                 user.getUserName(),
                 user.getPassword(),
                 user.getEmail(),
-                authorities);
+                authorities,
+                user.getStats() != UserStats.UNAVAILABLE);
     }
 
     @Override
@@ -77,6 +80,6 @@ public class UserDetailsImpl implements UserDetails {
 
     @Override
     public boolean isEnabled() {
-        return true;
+        return enabled;
     }
 }

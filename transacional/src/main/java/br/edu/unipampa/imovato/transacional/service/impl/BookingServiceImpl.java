@@ -22,11 +22,14 @@ import br.edu.unipampa.imovato.transacional.entities.BookingInvite;
 import br.edu.unipampa.imovato.transacional.enums.StatusAccommodation;
 import br.edu.unipampa.imovato.transacional.enums.StatusReservation;
 import br.edu.unipampa.imovato.transacional.enums.InviteStatus;
+import br.edu.unipampa.imovato.transacional.enums.UserStats;
 import br.edu.unipampa.imovato.transacional.exceptions.BusinessException;
 import br.edu.unipampa.imovato.transacional.exceptions.InviteBadRequestException;
 import br.edu.unipampa.imovato.transacional.exceptions.InviteNotFoundException;
 import br.edu.unipampa.imovato.transacional.exceptions.InviteConflictException;
 import br.edu.unipampa.imovato.transacional.exceptions.InviteForbiddenException;
+import br.edu.unipampa.imovato.transacional.exceptions.BookingConflictException;
+import br.edu.unipampa.imovato.transacional.exceptions.BookingForbiddenException;
 import br.edu.unipampa.imovato.transacional.mapper.BookingMapper;
 import br.edu.unipampa.imovato.transacional.repository.AccommodationRepository;
 import br.edu.unipampa.imovato.transacional.repository.BookingRepository;
@@ -52,6 +55,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -80,6 +84,7 @@ public class BookingServiceImpl implements BookingService {
     BookingInviteRepository bookingInviteRepository;
     GuestBookingRepository guestBookingRepository;
     private final PaymentGateway paymentGateway;
+    private final CancellationService cancellationService;
 
     @Autowired
     public BookingServiceImpl(
@@ -91,7 +96,9 @@ public class BookingServiceImpl implements BookingService {
             AccommodationStatusSender accommodationStatusSender,
             BookingInviteRepository bookingInviteRepository,
             GuestBookingRepository guestBookingRepository,
-            PaymentGateway paymentGateway) {
+            PaymentGateway paymentGateway,
+            RefundService refundService,
+            CancellationService cancellationService) {
         this.accommodationRepository = accommodationRepository;
         this.userRepository = userRepository;
         this.bookingRepository = bookingRepository;
@@ -101,6 +108,33 @@ public class BookingServiceImpl implements BookingService {
         this.bookingInviteRepository = bookingInviteRepository;
         this.guestBookingRepository = guestBookingRepository;
         this.paymentGateway = paymentGateway;
+        this.cancellationService = cancellationService;
+    }
+
+    public BookingServiceImpl(
+            AccommodationRepository accommodationRepository, UserRepository userRepository,
+            BookingRepository bookingRepository, UserService userService,
+            AccommodationClient accommodationClient, AccommodationStatusSender accommodationStatusSender,
+            BookingInviteRepository bookingInviteRepository, GuestBookingRepository guestBookingRepository,
+            PaymentGateway paymentGateway, RefundService refundService) {
+        this(accommodationRepository, userRepository, bookingRepository, userService, accommodationClient,
+                accommodationStatusSender, bookingInviteRepository, guestBookingRepository,
+                paymentGateway, refundService, null);
+    }
+
+    public BookingServiceImpl(
+            AccommodationRepository accommodationRepository,
+            UserRepository userRepository,
+            BookingRepository bookingRepository,
+            UserService userService,
+            AccommodationClient accommodationClient,
+            AccommodationStatusSender accommodationStatusSender,
+            BookingInviteRepository bookingInviteRepository,
+            GuestBookingRepository guestBookingRepository,
+            PaymentGateway paymentGateway) {
+        this(accommodationRepository, userRepository, bookingRepository, userService,
+                accommodationClient, accommodationStatusSender, bookingInviteRepository,
+                guestBookingRepository, paymentGateway, null, null);
     }
 
     public BookingServiceImpl(
@@ -115,7 +149,7 @@ public class BookingServiceImpl implements BookingService {
         this(accommodationRepository, userRepository, bookingRepository, userService,
                 accommodationClient, accommodationStatusSender, bookingInviteRepository,
                 guestBookingRepository, request -> new PaymentGateway.PaymentResult(
-                        "mock_" + java.util.UUID.randomUUID(), "mock", PaymentStatus.APPROVED));
+                        "mock_" + java.util.UUID.randomUUID(), "mock", PaymentStatus.APPROVED), null);
     }
 
     @Override
@@ -214,12 +248,18 @@ public class BookingServiceImpl implements BookingService {
     }
 
     @Override
+    @Transactional
     public Booking createBooking(BookingDto request, String ownerId) {
+        validateBookingRequest(request, ownerId);
         validateRentalTime(request);
         var accommodation = findAccommodation(request);
-        validateAccommodationCapacity(request, accommodation);
+        List<String> participantIds = new ArrayList<>(request.guestIds());
+        if (!participantIds.contains(ownerId)) {
+            participantIds.add(ownerId);
+        }
+        validateAccommodationCapacity(participantIds.size(), accommodation);
         verifyAccommodationStats(accommodation);
-        var guests = findGuests(request);
+        var guests = findGuests(participantIds);
 
         var guestsBooking = buildGuestsForBooking(guests);
         var booking = buildBooking(accommodation, request, guestsBooking);
@@ -244,7 +284,7 @@ public class BookingServiceImpl implements BookingService {
     }
 
     protected Accommodation findAccommodation(BookingDto request) {
-        Accommodation accommodation = accommodationRepository.findById(request.accommodationId())
+        Accommodation accommodation = accommodationRepository.findByIdForUpdate(request.accommodationId())
                 .orElseThrow(() -> new RuntimeException(ACCOMMODATION_NOT_FOUND));
 
         if (accommodation.getGuestCapacity() <= 0) {
@@ -255,12 +295,15 @@ public class BookingServiceImpl implements BookingService {
             }
         }
 
+        if (accommodation.getGuestCapacity() <= 0) {
+            throw new BusinessException("Accommodation capacity is unavailable");
+        }
+
         return accommodation;
     }
 
     protected void verifyAccommodationStats(Accommodation accommodation) {
-        if (accommodation.getStatus().equals(StatusAccommodation.BOOKING)
-                || accommodation.getStatus().equals(StatusAccommodation.RENTED)) {
+        if (accommodation.getStatus() != StatusAccommodation.AVAILABLE) {
             throw new RuntimeException(ACCOMMODATION_NOT_AVAILABLE);
         }
     }
@@ -282,8 +325,9 @@ public class BookingServiceImpl implements BookingService {
         return booking;
     }
 
-    protected List<User> findGuests(BookingDto request) {
-        return request.guestIds().stream().map(id -> userRepository.findById(id)
+    protected List<User> findGuests(List<String> guestIds) {
+        return guestIds.stream().map(id -> userRepository.findById(id)
+                .filter(user -> user.getStats() == UserStats.AVAILABLE)
                 .orElseThrow(() -> new RuntimeException(USER_NOT_FOUND))).toList();
     }
 
@@ -296,34 +340,65 @@ public class BookingServiceImpl implements BookingService {
         }).toList();
     }
 
-    protected void validateAccommodationCapacity(BookingDto request, Accommodation accommodation) {
-        if (request.guestIds().size() > accommodation.getGuestCapacity()) {
-            throw new RuntimeException(NUMBER_OF_GUESTS_MSG + request.guestIds().size() +
+    protected void validateAccommodationCapacity(int participantCount, Accommodation accommodation) {
+        if (participantCount > accommodation.getGuestCapacity()) {
+            throw new RuntimeException(NUMBER_OF_GUESTS_MSG + participantCount +
                     ACCOMMODATION_CAPACITY_MSG + accommodation.getGuestCapacity());
+        }
+    }
+
+    private void validateBookingRequest(BookingDto request, String ownerId) {
+        if (request == null || request.accommodationId() == null || request.accommodationId().isBlank()) {
+            throw new BusinessException("O imóvel da reserva é obrigatório");
+        }
+        if (ownerId == null || ownerId.isBlank()) {
+            throw new BusinessException("O responsável pela reserva é obrigatório");
+        }
+        if (request.guestIds() == null || request.guestIds().isEmpty()) {
+            throw new BusinessException("A reserva deve possuir ao menos um participante");
+        }
+        if (request.guestIds().stream().anyMatch(id -> id == null || id.isBlank())
+                || request.guestIds().size() != new HashSet<>(request.guestIds()).size()) {
+            throw new BusinessException("Os participantes da reserva devem ser válidos e únicos");
         }
     }
 
     @Override
     public Booking getBookingById(Long id) throws Exception {
-        return bookingRepository.findById(id).orElseThrow(() -> new Exception(BOOKING_NOT_FOUND_MSG + id));
+        Booking booking = bookingRepository.findById(id)
+                .orElseThrow(() -> new Exception(BOOKING_NOT_FOUND_MSG + id));
+        authorizeBookingAccess(booking);
+        return booking;
+    }
+
+    private void authorizeBookingAccess(Booking booking) {
+        if (SecurityUtil.isAuthenticatedAdmin()) {
+            return;
+        }
+        String userId = SecurityUtil.getAuthenticatedUserId();
+        boolean participant = booking.getGuests() != null && booking.getGuests().stream()
+                .anyMatch(guest -> guest.getGuest() != null
+                        && userId.equals(guest.getGuest().getId()));
+        if (!participant && !userId.equals(booking.getOwnerId())) {
+            throw new BookingForbiddenException("Você não pode consultar esta reserva");
+        }
     }
 
     @Override
+    @Transactional
     public Booking cancelBooking(Long id) throws Exception {
-        Booking booking = getBookingById(id);
-        booking.setStatusReservation(StatusReservation.CANCELED);
-        Booking savedBooking = bookingRepository.save(booking);
-        Accommodation accommodation = savedBooking.getAccommodation();
-        accommodation.setStatus(StatusAccommodation.AVAILABLE);
-        accommodationRepository.save(accommodation);
-        accommodationStatusSender.sendStatusUpdate(
-                accommodation.getId(),
-                StatusAccommodation.AVAILABLE
-        );
-        return savedBooking;
+        if (cancellationService == null) {
+            throw new IllegalStateException("Cancellation service is not configured");
+        }
+        Booking requested = cancellationService.request(id);
+        if (requested.getStatusReservation() == StatusReservation.CANCELED) {
+            return requested;
+        }
+        return cancellationService.process(id);
     }
 
     @Override
+    @Transactional
     public Booking updateBooking(Booking request) throws Exception {
         if (request.getId() == null) {
             throw new IllegalArgumentException("O ID da reserva não pode ser nulo!");
@@ -332,15 +407,18 @@ public class BookingServiceImpl implements BookingService {
         Booking existingBooking = bookingRepository.findById(request.getId())
                 .orElseThrow(() -> new Exception("Reserva não encontrada com o id: " + request.getId()));
 
-        if (request.getGuests() != null) {
-            List<GuestBooking> existingGuests = getOrCreateGuests(existingBooking);
-            existingGuests.clear();
-            for (GuestBooking guestBooking : request.getGuests()) {
-                guestBooking.setReservation(existingBooking);
-                existingGuests.add(guestBooking);
-            }
+        if (!SecurityUtil.isAuthenticatedAdmin()
+                && !SecurityUtil.getAuthenticatedUserId().equals(existingBooking.getOwnerId())) {
+            throw new BookingForbiddenException("Somente o responsável pela reserva ou um administrador pode atualizá-la");
         }
-        existingBooking.setStatusReservation(request.getStatusReservation());
+
+        if (request.getGuests() != null) {
+            throw new BookingConflictException("Participantes só podem ser alterados através do fluxo de convites");
+        }
+        if (request.getStatusReservation() != null
+                && request.getStatusReservation() != existingBooking.getStatusReservation()) {
+            throw new BookingConflictException("O estado da reserva só pode ser alterado através das operações do ciclo de vida");
+        }
 
         return bookingRepository.save(existingBooking);
     }
@@ -348,15 +426,24 @@ public class BookingServiceImpl implements BookingService {
     @Override
     @Transactional
     public BookingDto payBooking(Long bookingId, String userId) throws Exception {
-        Booking booking = getBookingById(bookingId);
+        if (!SecurityUtil.isAuthenticatedAdmin()
+                && !SecurityUtil.getAuthenticatedUserId().equals(userId)) {
+            throw new BookingForbiddenException("Somente o próprio participante pode realizar este pagamento");
+        }
 
-        if (booking.getStatusReservation() == StatusReservation.CANCELED
-                || booking.getStatusReservation() == StatusReservation.CONFIRMED) {
-            throw new Exception("Não é possível pagar uma reserva que está cancelada ou já confirmada.");
+        Booking booking = bookingRepository.findByIdForUpdate(bookingId)
+                .orElseThrow(() -> new Exception(BOOKING_NOT_FOUND_MSG + bookingId));
+        authorizeBookingAccess(booking);
+
+        if (booking.getStatusReservation() != StatusReservation.WAITING_PAYMENT) {
+            throw new BookingConflictException("Não é possível pagar a reserva no estado atual");
+        }
+        if (booking.getExpiresDate() != null && booking.getExpiresDate().isBefore(LocalDateTime.now())) {
+            throw new BookingConflictException("O prazo de pagamento da reserva expirou");
         }
 
         Optional<User> user = userService.findById(userId);
-        if (user.isEmpty()) {
+        if (user.isEmpty() || user.get().getStats() != UserStats.AVAILABLE) {
             throw new Exception("Usuário não encontrado.");
         }
 
@@ -376,10 +463,11 @@ public class BookingServiceImpl implements BookingService {
             throw new Exception("Usuário já efetuou o pagamento.");
         }
 
-        BigDecimal amount = calculateShareAmount(
-                booking.getAccommodation(), booking.getGuests().size());
+        BigDecimal amount = calculateShareAmount(booking);
         PaymentGateway.PaymentResult payment = paymentGateway.charge(
-                new PaymentGateway.PaymentRequest(String.valueOf(bookingId), userId, amount));
+                new PaymentGateway.PaymentRequest(
+                        String.valueOf(bookingId), userId, amount,
+                        "booking-" + bookingId + "-guest-" + userId));
         if (payment.status() != PaymentStatus.APPROVED) {
             throw new Exception("Pagamento recusado pelo provedor.");
         }
@@ -388,8 +476,9 @@ public class BookingServiceImpl implements BookingService {
         guestBooking.setPaymentDate(LocalDateTime.now());
         guestBooking.setPaymentTransactionId(payment.transactionId());
         guestBooking.setPaymentProvider(payment.provider());
+        guestBooking.setPaymentAmount(amount.doubleValue());
 
-        boolean allGuestsPaid = booking.getGuests().stream().allMatch(GuestBooking::isPaid);
+        boolean allGuestsPaid = booking.getGuests().stream().allMatch(participant -> participant.isPaid());
         if (booking.getGuests().size() == 1 || allGuestsPaid) {
             booking.setStatusReservation(StatusReservation.CONFIRMED);
         }
@@ -420,9 +509,22 @@ public class BookingServiceImpl implements BookingService {
     }
 
     @Override
+    @Transactional
     public BookingInviteResponseDto createBookingInvite(Long bookingId, BookingInviteRequestDto request) throws Exception {
-        Booking booking = bookingRepository.findById(bookingId)
+        Booking booking = bookingRepository.findByIdForUpdate(bookingId)
                 .orElseThrow(() -> new InviteNotFoundException("Reserva não encontrada"));
+
+        if (!SecurityUtil.isAuthenticatedAdmin()
+                && !SecurityUtil.getAuthenticatedUserId().equals(booking.getOwnerId())) {
+            throw new InviteForbiddenException("Somente o responsável pela reserva pode enviar convites");
+        }
+        if (booking.getStatusReservation() != StatusReservation.WAITING_PAYMENT) {
+            throw new InviteConflictException("Convites só podem ser enviados para reservas aguardando pagamento");
+        }
+        if (booking.getGuests() != null && booking.getGuests().stream()
+                .anyMatch(guest -> guest.getGuest().getId().equals(request.guestId()))) {
+            throw new InviteConflictException("O usuário já participa desta reserva");
+        }
 
         AccommodationDetailsDto details = accommodationClient.getAccommodationById(booking.getAccommodation().getId());
         if (!isColiving(details)) {
@@ -430,6 +532,9 @@ public class BookingServiceImpl implements BookingService {
         }
 
         int capacity = resolveCapacity(booking.getAccommodation(), details);
+        if (capacity <= 0) {
+            throw new InviteBadRequestException("Accommodation capacity is unavailable");
+        }
         int currentGuests = booking.getGuests() == null ? 0 : booking.getGuests().size();
         boolean alreadyInBooking = booking.getGuests() != null
                 && booking.getGuests().stream().anyMatch(guest -> guest.getGuest().getId().equals(request.guestId()));
@@ -440,26 +545,22 @@ public class BookingServiceImpl implements BookingService {
 
         User guest = userRepository.findById(request.guestId())
                 .orElseThrow(() -> new InviteBadRequestException(USER_NOT_FOUND));
-
-        if (!alreadyInBooking) {
-            GuestBooking guestBooking = new GuestBooking();
-            guestBooking.setGuest(guest);
-            guestBooking.setPaid(false);
-            guestBooking.setReservation(booking);
-
-            List<GuestBooking> guests = getOrCreateGuests(booking);
-            guests.add(guestBooking);
-            bookingRepository.save(booking);
+        if (guest.getStats() != UserStats.AVAILABLE) {
+            throw new InviteBadRequestException("O usuário convidado está desativado");
         }
 
-        int totalGuests = booking.getGuests() == null ? 0 : booking.getGuests().size();
-        BigDecimal shareAmount = calculateShareAmount(booking.getAccommodation(), totalGuests);
+        BigDecimal shareAmount = calculateShareAmount(booking, currentGuests + 1);
 
         List<BookingInvite> existingInvites = bookingInviteRepository
                 .findByBooking_IdAndGuest_Id(bookingId, request.guestId());
         BookingInvite invite = existingInvites == null || existingInvites.isEmpty()
                 ? new BookingInvite()
                 : existingInvites.get(existingInvites.size() - 1);
+        boolean pendingAndActive = invite.getStatus() == InviteStatus.PENDING
+                && (invite.getDeadline() == null || invite.getDeadline().isAfter(LocalDateTime.now()));
+        if (pendingAndActive) {
+            throw new InviteConflictException("Já existe um convite pendente para este usuário");
+        }
         invite.setBooking(booking);
         invite.setGuest(guest);
         invite.setStatus(InviteStatus.PENDING);
@@ -485,9 +586,9 @@ public class BookingServiceImpl implements BookingService {
 
     @Override
     public List<BookingInviteResponseDto> getBookingInvites(Long bookingId) throws Exception {
-        if (!bookingRepository.existsById(bookingId)) {
-            throw new InviteNotFoundException("Reserva não encontrada");
-        }
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new InviteNotFoundException("Reserva não encontrada"));
+        authorizeBookingAccess(booking);
 
         Map<String, BookingInvite> invitesByGuest = new LinkedHashMap<>();
         for (BookingInvite invite : bookingInviteRepository.findByBooking_Id(bookingId)) {
@@ -498,9 +599,7 @@ public class BookingServiceImpl implements BookingService {
             }
         }
 
-        Booking booking = bookingRepository.findById(bookingId).orElseThrow();
-        BigDecimal shareAmount = calculateShareAmount(
-                booking.getAccommodation(), booking.getGuests().size());
+        BigDecimal shareAmount = calculateShareAmount(booking);
         Map<String, BookingInviteResponseDto> participants = new LinkedHashMap<>();
 
         for (GuestBooking participant : booking.getGuests()) {
@@ -515,8 +614,7 @@ public class BookingServiceImpl implements BookingService {
                     guest.getName(),
                     guest.getEmail(),
                     invite == null ? InviteStatus.ACCEPTED : invite.getStatus(),
-                    invite != null && invite.getShareAmount() != null
-                            ? invite.getShareAmount() : shareAmount,
+                    shareAmount,
                     invite == null ? null : invite.getDeadline(),
                     participant.isPaid(),
                     owner
@@ -571,19 +669,25 @@ public class BookingServiceImpl implements BookingService {
         return 0;
     }
 
-    private BigDecimal calculateShareAmount(Accommodation accommodation, int totalGuests) {
-        if (accommodation == null || accommodation.getPrice() == null || totalGuests <= 0) {
-            return BigDecimal.ZERO;
-        }
-        return BigDecimal.valueOf(accommodation.getPrice())
-                .divide(BigDecimal.valueOf(totalGuests), 2, RoundingMode.HALF_UP);
+    private BigDecimal calculateShareAmount(Booking booking) {
+        int participantCount = booking == null || booking.getGuests() == null
+                ? 0 : booking.getGuests().size();
+        return calculateShareAmount(booking, participantCount);
     }
 
-    private List<GuestBooking> getOrCreateGuests(Booking booking) {
-        if (booking.getGuests() == null) {
-            booking.setGuests(new ArrayList<>());
+    private BigDecimal calculateShareAmount(Booking booking, int participantCount) {
+        if (booking == null || booking.getAccommodation() == null
+                || booking.getAccommodation().getPrice() == null
+                || participantCount <= 0) {
+            return BigDecimal.ZERO;
         }
-        return booking.getGuests();
+        long rentalMonths = booking.getInitialDate() == null || booking.getEndDate() == null
+                ? 1
+                : Math.max(1, java.time.temporal.ChronoUnit.MONTHS.between(
+                booking.getInitialDate(), booking.getEndDate()));
+        BigDecimal total = BigDecimal.valueOf(booking.getAccommodation().getPrice())
+                .multiply(BigDecimal.valueOf(rentalMonths));
+        return total.divide(BigDecimal.valueOf(participantCount), 2, RoundingMode.HALF_UP);
     }
 
     @Override
@@ -600,15 +704,20 @@ class InviteServiceImpl implements InviteService {
 
     private final BookingInviteRepository bookingInviteRepository;
     private final AccommodationClient accommodationClient;
+    private final BookingRepository bookingRepository;
 
-    InviteServiceImpl(BookingInviteRepository bookingInviteRepository, AccommodationClient accommodationClient) {
+    InviteServiceImpl(BookingInviteRepository bookingInviteRepository,
+                      AccommodationClient accommodationClient,
+                      BookingRepository bookingRepository) {
         this.bookingInviteRepository = bookingInviteRepository;
         this.accommodationClient = accommodationClient;
+        this.bookingRepository = bookingRepository;
     }
 
     @Override
+    @Transactional
     public InviteRespondResponseDto respondToInvite(Long inviteId, InviteRespondRequestDto request) {
-        BookingInvite invite = bookingInviteRepository.findById(inviteId)
+        BookingInvite invite = bookingInviteRepository.findByIdForUpdate(inviteId)
                 .orElseThrow(() -> new InviteNotFoundException("Convite não encontrado"));
 
         String authenticatedUserId = SecurityUtil.getAuthenticatedUserId();
@@ -622,10 +731,51 @@ class InviteServiceImpl implements InviteService {
         if (invite.getStatus() != null && invite.getStatus() != InviteStatus.PENDING) {
             throw new InviteConflictException("Este convite já foi respondido");
         }
+        if (invite.getDeadline() != null && !invite.getDeadline().isAfter(LocalDateTime.now())) {
+            throw new InviteConflictException("O prazo deste convite expirou");
+        }
 
         InviteStatus action = request.action();
         if (action == null || action == InviteStatus.PENDING) {
             throw new InviteBadRequestException("Ação inválida para resposta do convite");
+        }
+
+        Booking booking = invite.getBooking();
+        if (action == InviteStatus.ACCEPTED) {
+            if (invite.getGuest() == null || invite.getGuest().getStats() != UserStats.AVAILABLE) {
+                throw new InviteConflictException("O usuário convidado está desativado");
+            }
+            if (booking == null) {
+                throw new InviteConflictException("A reserva deste convite não está disponível");
+            }
+            booking = bookingRepository.findByIdForUpdate(booking.getId())
+                    .orElseThrow(() -> new InviteNotFoundException("Reserva não encontrada"));
+            if (booking == null || booking.getStatusReservation() != StatusReservation.WAITING_PAYMENT) {
+                throw new InviteConflictException("A reserva não aceita mais novos participantes");
+            }
+            AccommodationDetailsDto details = accommodationClient.getAccommodationById(
+                    booking.getAccommodation().getId());
+            int capacity = resolveCapacity(booking.getAccommodation(), details);
+            if (capacity <= 0) {
+                throw new InviteConflictException("Accommodation capacity is unavailable");
+            }
+            List<GuestBooking> guests = booking.getGuests() == null
+                    ? new ArrayList<>() : booking.getGuests();
+            if (capacity > 0 && guests.size() >= capacity) {
+                throw new InviteConflictException("Número máximo de participantes atingido para este imóvel");
+            }
+            GuestBooking participant = new GuestBooking();
+            participant.setGuest(invite.getGuest());
+            participant.setReservation(booking);
+            participant.setPaid(false);
+            guests.add(participant);
+            booking.setGuests(guests);
+            BigDecimal shareAmount = calculateShareAmount(booking, guests.size());
+            bookingInviteRepository.findByBooking_Id(booking.getId()).stream()
+                    .filter(existingInvite -> existingInvite.getStatus() == InviteStatus.PENDING)
+                    .forEach(existingInvite -> existingInvite.setShareAmount(shareAmount));
+            bookingRepository.save(booking);
+            invite.setBooking(booking);
         }
 
         invite.setStatus(action);
@@ -637,10 +787,15 @@ class InviteServiceImpl implements InviteService {
     @Override
     @Transactional
     public void cancelInvite(Long inviteId) {
-        BookingInvite invite = bookingInviteRepository.findById(inviteId)
+        BookingInvite invite = bookingInviteRepository.findByIdForUpdate(inviteId)
                 .orElseThrow(() -> new InviteNotFoundException("Convite não encontrado"));
 
         Booking booking = invite.getBooking();
+        if (booking != null) {
+            booking = bookingRepository.findByIdForUpdate(booking.getId())
+                    .orElseThrow(() -> new InviteConflictException("A reserva associada não foi encontrada"));
+            invite.setBooking(booking);
+        }
         String authenticatedUserId = SecurityUtil.getAuthenticatedUserId();
         boolean isAdmin = SecurityUtil.isAuthenticatedAdmin();
         boolean isOwner = booking != null && authenticatedUserId.equals(booking.getOwnerId());
@@ -654,7 +809,21 @@ class InviteServiceImpl implements InviteService {
             throw new InviteConflictException("Somente convites pendentes podem ser cancelados");
         }
 
-        if (booking != null && booking.getGuests() != null && invite.getGuest() != null) {
+        if (invite.getStatus() == InviteStatus.ACCEPTED) {
+            if (booking == null || booking.getStatusReservation() != StatusReservation.WAITING_PAYMENT) {
+                throw new InviteConflictException("Participantes não podem ser removidos após a confirmação da reserva");
+            }
+            if (booking.getGuests() != null && booking.getGuests().stream()
+                    .anyMatch(participant -> participant.getGuest() != null
+                            && invite.getGuest() != null
+                            && invite.getGuest().getId().equals(participant.getGuest().getId())
+                            && participant.isPaid())) {
+                throw new InviteConflictException("Um participante que já pagou não pode ser removido");
+            }
+        }
+
+        if (invite.getStatus() == InviteStatus.ACCEPTED
+                && booking != null && booking.getGuests() != null && invite.getGuest() != null) {
             booking.getGuests().removeIf(
                     participant -> participant.getGuest() != null
                             && invite.getGuest().getId().equals(participant.getGuest().getId()));
@@ -671,7 +840,11 @@ class InviteServiceImpl implements InviteService {
         if (invites == null || invites.isEmpty()) {
             return Collections.emptyList();
         }
-        return invites.stream().map(this::toPendingResponse).toList();
+        LocalDateTime now = LocalDateTime.now();
+        return invites.stream()
+                .filter(invite -> invite.getDeadline() == null || invite.getDeadline().isAfter(now))
+                .map(this::toPendingResponse)
+                .toList();
     }
 
     private InvitePendingResponseDto toPendingResponse(BookingInvite invite) {
@@ -702,6 +875,13 @@ class InviteServiceImpl implements InviteService {
         );
     }
 
+    private int resolveCapacity(Accommodation accommodation, AccommodationDetailsDto details) {
+        if (details != null && details.maxOccupancy() != null && details.maxOccupancy() > 0) {
+            return details.maxOccupancy();
+        }
+        return accommodation == null ? 0 : accommodation.getGuestCapacity();
+    }
+
     private String formatAddress(AccommodationDetailsDto details) {
         if (details == null) {
             return "";
@@ -726,12 +906,27 @@ class InviteServiceImpl implements InviteService {
     }
 
     private BigDecimal resolveTotalAmount(Booking booking, AccommodationDetailsDto details) {
+        BigDecimal monthlyPrice = null;
         if (details != null && details.price() != null) {
-            return details.price();
+            monthlyPrice = details.price();
+        } else if (booking != null && booking.getAccommodation() != null
+                && booking.getAccommodation().getPrice() != null) {
+            monthlyPrice = BigDecimal.valueOf(booking.getAccommodation().getPrice());
         }
-        if (booking != null && booking.getAccommodation() != null && booking.getAccommodation().getPrice() != null) {
-            return BigDecimal.valueOf(booking.getAccommodation().getPrice());
+        if (monthlyPrice == null || booking == null || booking.getInitialDate() == null
+                || booking.getEndDate() == null) {
+            return BigDecimal.ZERO;
         }
-        return BigDecimal.ZERO;
+        long rentalMonths = Math.max(1, java.time.temporal.ChronoUnit.MONTHS.between(
+                booking.getInitialDate(), booking.getEndDate()));
+        return monthlyPrice.multiply(BigDecimal.valueOf(rentalMonths));
+    }
+
+    private BigDecimal calculateShareAmount(Booking booking, int participantCount) {
+        if (participantCount <= 0) {
+            return BigDecimal.ZERO;
+        }
+        return resolveTotalAmount(booking, null)
+                .divide(BigDecimal.valueOf(participantCount), 2, java.math.RoundingMode.HALF_UP);
     }
 }

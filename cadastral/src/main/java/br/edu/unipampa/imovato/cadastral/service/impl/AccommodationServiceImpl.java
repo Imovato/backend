@@ -60,7 +60,9 @@ public class AccommodationServiceImpl implements AccommodationService {
 
 	@Override
 	public List<Accommodation> findAll() {
-		return propertyRepository.findAll();
+		return propertyRepository.findAll().stream()
+				.filter(accommodation -> accommodation.getStats() != AccommodationStats.UNAVAILABLE)
+				.toList();
 	}
 
 
@@ -80,6 +82,7 @@ public class AccommodationServiceImpl implements AccommodationService {
 				.orElseThrow(() -> new EntityNotFoundException("Property not found with id: " + id));
 		// Atualiza o status para INATIVO
 		property.setStats(AccommodationStats.UNAVAILABLE);
+		property.setAdministrativelyUnavailable(true);
 
 		// Salva novamente no banco de dados
 		Accommodation updatedProperty = propertyRepository.save(property);

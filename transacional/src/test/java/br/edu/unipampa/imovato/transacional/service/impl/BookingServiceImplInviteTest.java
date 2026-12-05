@@ -17,6 +17,9 @@ import br.edu.unipampa.imovato.transacional.exceptions.InviteConflictException;
 import br.edu.unipampa.imovato.transacional.exceptions.InviteForbiddenException;
 import br.edu.unipampa.imovato.transacional.repository.BookingInviteRepository;
 import br.edu.unipampa.imovato.transacional.repository.BookingRepository;
+import br.edu.unipampa.imovato.transacional.config.security.UserDetailsImpl;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import br.edu.unipampa.imovato.transacional.repository.UserRepository;
 import br.edu.unipampa.imovato.transacional.service.UserService;
 import br.edu.unipampa.imovato.transacional.service.payment.PaymentGateway;
@@ -67,9 +70,13 @@ class BookingServiceImplInviteTest {
         guest.setName("Ana Souza");
         guest.setEmail("ana@example.com");
         GuestBooking existingGuest = new GuestBooking();
-        existingGuest.setGuest(guest);
+        User owner = new User();
+        owner.setId("owner-1");
+        existingGuest.setGuest(owner);
         existingGuest.setReservation(booking);
         booking.setGuests(List.of(existingGuest));
+        booking.setOwnerId("owner-1");
+        booking.setStatusReservation(br.edu.unipampa.imovato.transacional.enums.StatusReservation.WAITING_PAYMENT);
 
         AccommodationDetailsDto details = new AccommodationDetailsDto(
                 "acc-1",
@@ -106,7 +113,11 @@ class BookingServiceImplInviteTest {
 
         when(bookingInviteRepository.save(any(BookingInvite.class))).thenReturn(savedInvite);
 
-        BookingInviteResponseDto response = service.createBookingInvite(10L, new BookingInviteRequestDto("guest-1"));
+        BookingInviteResponseDto response;
+        try (var security = Mockito.mockStatic(SecurityUtil.class)) {
+            security.when(SecurityUtil::isAuthenticatedAdmin).thenReturn(true);
+            response = service.createBookingInvite(10L, new BookingInviteRequestDto("guest-1"));
+        }
 
         assertThat(response.inviteId()).isEqualTo("50");
         assertThat(response.bookingId()).isEqualTo("10");
@@ -117,9 +128,11 @@ class BookingServiceImplInviteTest {
     @Test
     void respondToInviteAcceptsPendingInvite() {
         BookingInviteRepository bookingInviteRepository = Mockito.mock(BookingInviteRepository.class);
+        AccommodationClient accommodationClient = Mockito.mock(AccommodationClient.class);
         InviteServiceImpl inviteService = new InviteServiceImpl(
                 bookingInviteRepository,
-                Mockito.mock(AccommodationClient.class));
+                accommodationClient,
+                Mockito.mock(BookingRepository.class));
 
         BookingInvite invite = new BookingInvite();
         invite.setId(99L);
@@ -127,8 +140,20 @@ class BookingServiceImplInviteTest {
         User guest = new User();
         guest.setId("guest-1");
         invite.setGuest(guest);
+        Accommodation accommodation = new Accommodation();
+        accommodation.setId("acc-1");
+        accommodation.setGuestCapacity(2);
+        Booking booking = new Booking();
+        booking.setAccommodation(accommodation);
+        booking.setStatusReservation(br.edu.unipampa.imovato.transacional.enums.StatusReservation.WAITING_PAYMENT);
+        booking.setGuests(new ArrayList<>());
+        invite.setBooking(booking);
 
-        when(bookingInviteRepository.findById(99L)).thenReturn(Optional.of(invite));
+        when(accommodationClient.getAccommodationById("acc-1")).thenReturn(new AccommodationDetailsDto(
+                "acc-1", "title", "neighborhood", "cod", "city", "description", "address", "state",
+                BigDecimal.valueOf(1000), 1, 1, "COLIVING", 2, 1, 1, true, true, List.of()));
+
+        when(bookingInviteRepository.findByIdForUpdate(99L)).thenReturn(Optional.of(invite));
         when(bookingInviteRepository.save(any(BookingInvite.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         InviteRespondResponseDto response;
@@ -147,13 +172,14 @@ class BookingServiceImplInviteTest {
         BookingInviteRepository bookingInviteRepository = Mockito.mock(BookingInviteRepository.class);
         InviteServiceImpl inviteService = new InviteServiceImpl(
                 bookingInviteRepository,
-                Mockito.mock(AccommodationClient.class));
+                Mockito.mock(AccommodationClient.class),
+                Mockito.mock(BookingRepository.class));
 
         BookingInvite invite = new BookingInvite();
         invite.setId(100L);
         invite.setStatus(InviteStatus.DECLINED);
 
-        when(bookingInviteRepository.findById(100L)).thenReturn(Optional.of(invite));
+        when(bookingInviteRepository.findByIdForUpdate(100L)).thenReturn(Optional.of(invite));
 
         User guest = new User();
         guest.setId("guest-1");
@@ -175,7 +201,8 @@ class BookingServiceImplInviteTest {
         BookingInviteRepository bookingInviteRepository = Mockito.mock(BookingInviteRepository.class);
         InviteServiceImpl inviteService = new InviteServiceImpl(
                 bookingInviteRepository,
-                Mockito.mock(AccommodationClient.class));
+                Mockito.mock(AccommodationClient.class),
+                Mockito.mock(BookingRepository.class));
 
         User owner = new User();
         owner.setId("owner-1");
@@ -192,7 +219,7 @@ class BookingServiceImplInviteTest {
         invite.setGuest(guest);
         invite.setStatus(InviteStatus.PENDING);
 
-        when(bookingInviteRepository.findById(101L)).thenReturn(Optional.of(invite));
+        when(bookingInviteRepository.findByIdForUpdate(101L)).thenReturn(Optional.of(invite));
 
         try (var security = Mockito.mockStatic(SecurityUtil.class)) {
             security.when(SecurityUtil::getAuthenticatedUserId).thenReturn("owner-1");
@@ -209,7 +236,8 @@ class BookingServiceImplInviteTest {
         BookingInviteRepository bookingInviteRepository = Mockito.mock(BookingInviteRepository.class);
         InviteServiceImpl inviteService = new InviteServiceImpl(
                 bookingInviteRepository,
-                Mockito.mock(AccommodationClient.class));
+                Mockito.mock(AccommodationClient.class),
+                Mockito.mock(BookingRepository.class));
         User guest = new User();
         guest.setId("guest-1");
         Booking booking = new Booking();
@@ -219,7 +247,7 @@ class BookingServiceImplInviteTest {
         invite.setBooking(booking);
         invite.setGuest(guest);
         invite.setStatus(InviteStatus.ACCEPTED);
-        when(bookingInviteRepository.findById(102L)).thenReturn(Optional.of(invite));
+        when(bookingInviteRepository.findByIdForUpdate(102L)).thenReturn(Optional.of(invite));
 
         assertThatThrownBy(() -> {
             try (var security = Mockito.mockStatic(SecurityUtil.class)) {
@@ -237,7 +265,8 @@ class BookingServiceImplInviteTest {
         BookingInviteRepository bookingInviteRepository = Mockito.mock(BookingInviteRepository.class);
         InviteServiceImpl inviteService = new InviteServiceImpl(
                 bookingInviteRepository,
-                Mockito.mock(AccommodationClient.class));
+                Mockito.mock(AccommodationClient.class),
+                Mockito.mock(BookingRepository.class));
         User guest = new User();
         guest.setId("guest-1");
         Booking booking = new Booking();
@@ -247,7 +276,7 @@ class BookingServiceImplInviteTest {
         invite.setBooking(booking);
         invite.setGuest(guest);
         invite.setStatus(InviteStatus.PENDING);
-        when(bookingInviteRepository.findById(103L)).thenReturn(Optional.of(invite));
+        when(bookingInviteRepository.findByIdForUpdate(103L)).thenReturn(Optional.of(invite));
 
         assertThatThrownBy(() -> {
             try (var security = Mockito.mockStatic(SecurityUtil.class)) {
@@ -346,7 +375,14 @@ class BookingServiceImplInviteTest {
                 new PaymentGateway.PaymentResult("txn-1", "mock", PaymentGateway.PaymentStatus.APPROVED));
         when(bookingRepository.save(any(Booking.class))).thenReturn(booking);
 
-        service.payBooking(10L, "guest-1");
+        var principal = UserDetailsImpl.build("guest-1", "ROLE_GUEST");
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities()));
+        try {
+            service.payBooking(10L, "guest-1");
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
 
         assertThat(ownerBooking.isPaid()).isFalse();
         assertThat(guestBooking.isPaid()).isTrue();
