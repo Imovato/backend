@@ -1,57 +1,47 @@
-# Fluxo de teste temporário na EC2
+# Temporary EC2 Test Workflow
 
-Este procedimento usa a branch normal `feat/modernization` na EC2. Não é necessário usar
-commit detached, `git switch --detach` ou informar SHA manualmente.
+This procedure uses the normal feat/modernization branch on EC2. Detached HEADs and manually supplied SHAs are not required.
 
-## Atualizar o código
+## Update the source
 
-Na EC2:
-
-```bash
+~~~bash
 cd /opt/imovato/app
 git status --short
 git fetch origin feat/modernization
 git checkout feat/modernization
 git pull --ff-only origin feat/modernization
 git log -1 --oneline
-```
+~~~
 
-Se `git status --short` mostrar alterações, preserve-as e revise-as antes de atualizar.
+If git status --short shows changes, preserve and review them before updating.
 
-## Reconstruir o serviço alterado
+## Rebuild an affected service
 
-Reconstrua somente o serviço afetado:
-
-```bash
+~~~bash
 docker compose --env-file .env -f docker-compose.prod.yml build --no-cache SERVICE
 docker compose --env-file .env -f docker-compose.prod.yml up -d --force-recreate SERVICE
-```
+~~~
 
-Substitua `SERVICE` por `cadastral`, `discovery`, `gateway` ou `transacional`.
-Se uma configuração compartilhada mudou, reconstrua todos os serviços afetados.
+Replace SERVICE with cadastral, discovery, gateway, or transacional. Rebuild all affected services when shared configuration changes.
 
-## Validar a versão atual
+## Validate the deployed version
 
-Use logs recentes para não confundir falhas antigas com o resultado atual:
+Use recent logs so older failures are not mistaken for the current result:
 
-```bash
+~~~bash
 docker compose --env-file .env -f docker-compose.prod.yml ps
 docker compose --env-file .env -f docker-compose.prod.yml logs --since=2m SERVICE
-```
+~~~
 
-`Up 1 second` pode indicar um loop de reinicialização. Confirme que o serviço permanece `Up`
-por alguns minutos.
+An Up 1 second status may indicate a restart loop. Confirm that the service remains up for several minutes.
 
-Não use `docker compose down` em uma atualização comum e não execute `docker system prune`
-durante o teste; as imagens antigas ajudam no rollback.
+Do not run docker compose down for an ordinary update or docker system prune during testing; old images support rollback.
 
-## Ciclo de colaboração
+## Collaboration cycle
 
-```text
-commit focado -> push da branch -> checkout e pull na EC2 -> rebuild do serviço
--> logs recentes -> diagnóstico do próximo resultado
-```
+~~~text
+focused commit -> push branch -> checkout and pull on EC2 -> rebuild service
+-> recent logs -> diagnose the next result
+~~~
 
-Ao analisar logs, primeiro verifique a branch/commit implantado, depois identifique o primeiro
-`Caused by` ou `APPLICATION FAILED TO START`. Diferencie erros fatais de avisos não fatais e
-registre cada correção relacionada em um commit separado.
+When reading logs, first verify the deployed branch/commit, then find the first Caused by or APPLICATION FAILED TO START. Separate fatal errors from non-fatal warnings and record each related correction in its own commit.

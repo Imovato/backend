@@ -1,37 +1,37 @@
-# Dados de demonstração
+# Demonstration Data and Seeding
 
-O script `deploy/seed-demo-data.sh` cria uma base fictícia para testar moradia compartilhada. Ele inclui dois imóveis para cada um dos dez campi da UNIPAMPA: Alegrete, Bagé, Caçapava do Sul, Dom Pedrito, Itaqui, Jaguarão, Santana do Livramento, São Borja, São Gabriel e Uruguaiana.
+The deploy/seed-demo-data.sh script creates fictional data for shared-housing demonstrations. It creates two properties for each of ten UNIPAMPA campuses: Alegrete, Bagé, Caçapava do Sul, Dom Pedrito, Itaqui, Jaguarão, Santana do Livramento, São Borja, São Gabriel, and Uruguaiana.
 
-Os imóveis variam entre quartos individuais, repúblicas e apartamentos para dividir, com preço mensal, quantidade de quartos, banheiros, ocupação máxima, aceitação de pets e descrição de convivência. Endereços, pessoas e ofertas são fictícios.
+The properties vary by room type, shared housing, apartments, monthly price, room and bathroom count, maximum occupancy, pets, and house rules. Addresses, people, and offers are fictional.
 
-## Executar
+## Run the seed
 
 Local:
 
-```bash
+~~~bash
 BASE_URL=http://localhost bash deploy/seed-demo-data.sh
-```
+~~~
 
-AWS, a partir da EC2:
+AWS, from the EC2 instance:
 
-```bash
-BASE_URL=http://SEU_ELASTIC_IP bash deploy/seed-demo-data.sh
-```
+~~~bash
+BASE_URL=http://YOUR_ELASTIC_IP bash deploy/seed-demo-data.sh
+~~~
 
-O script registra ou reutiliza as contas de demonstração, autentica o host e cria os imóveis pela API. As contas padrão são:
+The script registers or reuses demonstration accounts, authenticates the host, and creates properties through the API. Default credentials are:
 
-- host: `demo.host@imovato.local` / `ImovatoDemoHost2026!`
-- guest: `demo.guest@imovato.local` / `ImovatoDemoGuest2026!`
+- Host: demo.host@imovato.local / ImovatoDemoHost2026!
+- Guest: demo.guest@imovato.local / ImovatoDemoGuest2026!
 
-Essas senhas são públicas e servem somente para desenvolvimento. Altere-as com `HOST_EMAIL`, `HOST_PASSWORD`, `GUEST_EMAIL` e `GUEST_PASSWORD` quando necessário.
+These credentials are public and development-only. Override them with HOST_EMAIL, HOST_PASSWORD, GUEST_EMAIL, and GUEST_PASSWORD when necessary.
 
-O seed é idempotente por título: se o imóvel já existir, ele não é duplicado. Também remove os dois imóveis genéricos da versão anterior.
+The seed is idempotent by property title and removes two generic properties from the previous version.
 
-## Organização do banco
+## Database organization
 
-O banco PostgreSQL usado no MVP é `transacional`. Os serviços usam schemas separados:
+The MVP uses a PostgreSQL database configured through the environment. The services use logical schemas:
 
-- `cadastral`: usuários, papéis e imóveis;
-- `transacional`: dados próprios das operações transacionais.
+- cadastral: users, roles, and accommodations
+- transacional: booking and rental data
 
-Em um banco novo, crie os schemas antes de subir os serviços ou use o SQL de `docker/postgres/init` no ambiente local.
+On a new database, create the schemas before starting the services, or use the SQL in docker/postgres/init for local development. The formal persistence description is in [data architecture](data-architecture.md).

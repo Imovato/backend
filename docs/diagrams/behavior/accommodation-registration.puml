@@ -1,0 +1,20 @@
+@startuml
+title Accommodation Registration
+|Client|
+start
+:Submit multipart dados and images;
+|AccommodationResource|
+:Parse and normalize JSON;
+:Run registration validations;
+if (Valid?) then (yes)
+  :Assign id, host, AVAILABLE status;
+  |AccommodationService|
+  :Persist accommodation and images;
+  :Create synchronization outbox event;
+  |Client|
+  :Return 201 and accommodation DTO;
+else (no)
+  :Return validation error;
+endif
+stop
+@enduml

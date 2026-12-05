@@ -1,0 +1,24 @@
+@startuml
+title Booking Lifecycle - High-level Implemented Flow
+|Client|
+start
+:Submit booking/payment/check-in/cancellation request;
+|BookingResource|
+:Authenticate and authorize role;
+|BookingService|
+:Load synchronized user/accommodation data;
+:Validate dates, duration, capacity, conflicts, and state;
+if (Booking operation valid?) then (yes)
+  :Persist booking or lifecycle change;
+  if (Payment or refund required?) then (yes)
+    :Invoke PaymentGateway/RefundService;
+  endif
+  :Publish accommodation status event through outbox;
+  |Client|
+  :Return successful response;
+else (no)
+  |Client|
+  :Return domain error response;
+endif
+stop
+@enduml

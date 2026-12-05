@@ -1,0 +1,60 @@
+@startuml
+title Transacional - Logical Entity Relationship Diagram
+hide methods
+hide stereotypes
+entity users {
+  * id : String
+  --
+  source_version
+}
+entity accommodation {
+  * id : String
+  --
+  source_version
+  status_version
+}
+entity booking {
+  * id : Long
+  --
+  user_id
+  accommodation_id
+  status
+  start_date
+  end_date
+}
+entity guest_booking {
+  * id
+  --
+  reservation_id
+  guest_id
+  payment_amount
+  refund_amount
+}
+entity booking_invite {
+  * id
+  --
+  booking_id
+  guest_id
+  status
+}
+entity rent {
+  * id
+  --
+  reservation_id
+}
+entity outbox_events {
+  * id : UUID
+  --
+  event_type
+  aggregate_id
+  status
+  attempts
+}
+users ||--o{ booking : user_id
+accommodation ||--o{ booking : accommodation_id
+booking ||--o{ guest_booking : reservation_id
+booking ||--o{ booking_invite : booking_id
+booking ||--o| rent : reservation_id
+users ||--o{ guest_booking : guest_id
+users ||--o{ booking_invite : guest_id
+@enduml

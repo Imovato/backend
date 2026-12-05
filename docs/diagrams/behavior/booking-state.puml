@@ -1,0 +1,14 @@
+@startuml
+title Booking / Reservation State Model
+[*] --> WAITING_PAYMENT : create
+WAITING_PAYMENT --> CONFIRMED : payment/confirmation
+WAITING_PAYMENT --> CANCELLATION_PENDING : cancel or expiration
+CONFIRMED --> RENTED : check-in/rental
+CONFIRMED --> CANCELLATION_PENDING : cancellation
+CANCELLATION_PENDING --> CANCELED : cancellation succeeds
+CANCELLATION_PENDING --> CANCELLATION_FAILED : cancellation fails
+RENTED --> CANCELED : cancellation/refund path
+CANCELED --> [*]
+CANCELLATION_FAILED --> [*]
+RENTED --> [*]
+@enduml

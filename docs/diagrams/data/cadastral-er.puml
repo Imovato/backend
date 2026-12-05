@@ -1,0 +1,42 @@
+@startuml
+title Cadastral - Logical Entity Relationship Diagram
+hide methods
+hide stereotypes
+entity users {
+  * id : UUID / String
+  --
+  username
+  email
+  cpf
+  status
+  version
+}
+entity roles {
+  * id
+  --
+  name
+}
+entity accommodations {
+  * id : String
+  --
+  host_id
+  title
+  address
+  price
+  status
+  status_version
+  version
+}
+entity outbox_events {
+  * id : UUID
+  --
+  event_type
+  aggregate_id
+  payload
+  status
+  attempts
+  created_at
+}
+users }o--o{ roles : user_roles
+users ||--o{ accommodations : host_id
+@enduml

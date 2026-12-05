@@ -1,0 +1,24 @@
+@startuml
+title Imovato - Local Development Deployment
+node "Developer machine" {
+  node "Docker bridge network" {
+    artifact Gateway
+    artifact Discovery
+    artifact Cadastral
+    artifact Transacional
+    database PostgreSQL
+    queue RabbitMQ
+  }
+  folder ".local-data/uploads" as Uploads
+}
+actor Client
+Client --> Gateway : :8080
+Gateway --> Discovery : :8761
+Gateway --> Cadastral
+Gateway --> Transacional
+Cadastral --> PostgreSQL
+Transacional --> PostgreSQL
+Cadastral --> RabbitMQ
+Transacional --> RabbitMQ
+Cadastral --> Uploads
+@enduml

@@ -1,0 +1,18 @@
+@startuml
+title Imovato - Messaging and Synchronization Components
+component Cadastral
+component Transacional
+queue "crud.fanout.register-accommodations" as AccommodationExchange
+queue "crud.fanout.register-users" as UserExchange
+queue "crud.fanout.update-accommodations" as StatusExchange
+database "Cadastral outbox_events" as COutbox
+database "Transacional outbox_events" as TOutbox
+Cadastral --> COutbox : persist event
+COutbox --> AccommodationExchange : publish accommodation event
+COutbox --> UserExchange : publish user event
+AccommodationExchange --> Transacional : AccommodationReceiver
+UserExchange --> Transacional : UserReceiver
+Transacional --> TOutbox : persist status event
+TOutbox --> StatusExchange : publish status event
+StatusExchange --> Cadastral : AccommodationStatusReceiver
+@enduml

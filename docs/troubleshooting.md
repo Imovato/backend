@@ -1,46 +1,46 @@
-# Problemas comuns
+# Troubleshooting
 
-## Variáveis aparecem vazias no Compose
+## Compose variables are empty
 
-Use sempre o arquivo de ambiente explicitamente:
+Always provide the environment file explicitly:
 
-```bash
+~~~bash
 docker compose --env-file .env.local -f docker-compose.local.yml config
-```
+~~~
 
-Na AWS, use `.env` no lugar de `.env.local`. Avisos como `POSTGRES_HOST variable is not set` indicam que o `--env-file` foi omitido ou que a variável não existe.
+On AWS, use .env instead of .env.local. Warnings such as POSTGRES_HOST variable is not set usually mean the environment file was omitted or the variable is missing.
 
-## `database does not exist`
+## database does not exist
 
-`POSTGRES_DB` precisa ser um banco já criado no RDS. No local, o container cria `transacional` na primeira inicialização. No RDS, crie o banco pelo console ou conecte no banco administrativo `postgres` e execute `CREATE DATABASE transacional;`.
+POSTGRES_DB must name an existing RDS database. Locally, PostgreSQL creates the configured database on first initialization. On RDS, create it through the console or connect to the administrative postgres database and run CREATE DATABASE transacional; as appropriate.
 
-## Erro de autenticação PostgreSQL
+## PostgreSQL authentication errors
 
-Confira endpoint, porta, banco, usuário e senha. Um erro `28P01` geralmente é senha/usuário incorreto. Também verifique se o Security Group do RDS permite 5432 vindo do Security Group da EC2.
+Check the endpoint, port, database, username, and password. Error 28P01 usually indicates an incorrect username or password. For RDS, verify that the security group permits TCP 5432 from the EC2 security group.
 
-## Schema inexistente
+## Missing schema
 
-```sql
+~~~sql
 CREATE SCHEMA IF NOT EXISTS cadastral;
 CREATE SCHEMA IF NOT EXISTS transacional;
-```
+~~~
 
-No local, ao alterar o SQL de inicialização, remova `.local-data/postgres` e suba o Compose novamente; scripts de init só rodam na primeira criação do volume.
+For local initialization changes, remove .local-data/postgres before restarting Compose; initialization scripts run only when the data directory is first created.
 
-## Container reinicia ou a API retorna 502/503
+## Container restarts or the API returns 502/503
 
-```bash
+~~~bash
 docker compose --env-file .env.local -f docker-compose.local.yml ps
 docker compose --env-file .env.local -f docker-compose.local.yml logs --tail=200 cadastral
 docker compose --env-file .env.local -f docker-compose.local.yml logs --tail=200 transacional
-```
+~~~
 
-Espere Eureka, PostgreSQL e RabbitMQ ficarem saudáveis. Um `404` pode ser rota incorreta; um `401` normalmente significa que a rota exige token.
+Wait for Eureka, PostgreSQL, and RabbitMQ to become healthy. A 404 may indicate an incorrect route; a 401 generally means that the route requires a token. Consult the [API inventory](api-documentation.md) and [known limitations](known-limitations.md) for implementation-specific behavior.
 
-## EC2 sem memória
+## EC2 memory pressure
 
-Confira `free -h`, `docker stats` e `dmesg | tail`. A configuração `t3.small` com swap é adequada apenas para o MVP com pouca carga; considere voltar temporariamente para `t3.medium` se houver OOM (Out Of Memory).
+Check free -h, docker stats, and dmesg | tail. A t3.small with swap is suitable only for a lightly loaded MVP; temporarily use a larger instance if the host experiences out-of-memory events.
 
-## Imagem não aparece
+## Images do not appear
 
-Confirme que o arquivo está em `cadastral/uploads` antes do seed local e que `/opt/imovato/data/uploads` existe e está montado no container Cadastral na AWS. Não apague esse diretório sem backup.
+Confirm that the file exists in the configured upload directory and that the directory is mounted into the Cadastral container. On AWS, verify /opt/imovato/data/uploads. Do not remove that directory without a backup.
