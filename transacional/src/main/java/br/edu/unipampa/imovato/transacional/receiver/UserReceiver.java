@@ -18,12 +18,16 @@ public class UserReceiver {
 	
 	@RabbitListener(queues = {"${crud.rabbitmq.queues.userQueue}"})
 	public void receive(@Payload UserDto dto) {
-		User user = new User();
+		User user = userRepository.findById(dto.id()).orElseGet(User::new);
+		if (user.getId() != null && dto.version() <= user.getSourceVersion()) {
+			return;
+		}
 		user.setId(dto.id());
 		user.setName(dto.name());
 		user.setEmail(dto.email());
 		user.setUserType(dto.type());
 		user.setStats(dto.stats());
+		user.setSourceVersion(dto.version());
 		userRepository.save(user);
 	}
 	

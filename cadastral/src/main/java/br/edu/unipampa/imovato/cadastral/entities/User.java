@@ -51,6 +51,11 @@ public class User implements Serializable {
     @Column(length = 30)
     private UserStats stats;
 
+    private long eventVersion;
+
+    @Version
+    private Long version;
+
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(
             name = "user_roles",
