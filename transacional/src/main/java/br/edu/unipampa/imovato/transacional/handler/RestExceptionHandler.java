@@ -39,8 +39,8 @@ public class RestExceptionHandler {
     public ResponseEntity<ValidationExceptionDetails> handlerMethodArgumentNotValidException(
             MethodArgumentNotValidException exception) {
         List<FieldError> fieldErrors = exception.getBindingResult().getFieldErrors();
-        String fields = fieldErrors.stream().map(FieldError::getField).collect(Collectors.joining(", "));
-        String fieldsMessage = fieldErrors.stream().map(FieldError::getField).collect(Collectors.joining(", "));
+        String fields = fieldErrors.stream().map(error -> error.getField()).collect(Collectors.joining(", "));
+        String fieldsMessage = fieldErrors.stream().map(error -> error.getField()).collect(Collectors.joining(", "));
 
         return new ResponseEntity<>(
                 ValidationExceptionDetails.builder()

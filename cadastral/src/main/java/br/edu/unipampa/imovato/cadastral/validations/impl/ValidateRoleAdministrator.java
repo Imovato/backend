@@ -11,7 +11,6 @@ import org.springframework.stereotype.Component;
 @Component
 public class ValidateRoleAdministrator implements ValidationsSignup {
 
-    private static final String USER_ADMINISTRATOR_NOT_ALLOWED_LOG = "Tentativa de criar usuário com role ADMINISTRATOR bloqueada. Username: {}";
     private static final String USERS_ADMINISTRATOR_NOT_ALLOWED = "Não é permitido criar usuários com perfil ADMINISTRATOR.";
 
     @Override
