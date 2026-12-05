@@ -5,3 +5,6 @@ spring:
 external:
   accommodation:
     base-url: ${ACCOMMODATION_BASE_URL:http://cadastral:5757}
+
+booking:
+  expiration-scan-delay-ms: ${BOOKING_EXPIRATION_SCAN_DELAY_MS:60000}

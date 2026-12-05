@@ -31,4 +31,8 @@ public class Accommodation implements Serializable {
 
     private int guestCapacity;
 
+    private long sourceVersion;
+
+    private long statusVersion;
+
 }

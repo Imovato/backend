@@ -109,6 +109,23 @@ class AccommodationServiceImplTest {
     }
 
     @Test
+    void testFindAllHidesUnavailableAccommodations() {
+        Accommodation available = Accommodation.builder()
+                .id("available")
+                .stats(br.edu.unipampa.imovato.cadastral.enums.AccommodationStats.AVAILABLE)
+                .build();
+        Accommodation unavailable = Accommodation.builder()
+                .id("unavailable")
+                .stats(br.edu.unipampa.imovato.cadastral.enums.AccommodationStats.UNAVAILABLE)
+                .build();
+        when(propertyRepository.findAll()).thenReturn(List.of(available, unavailable));
+
+        List<Accommodation> result = accommodationService.findAll();
+
+        assertEquals(List.of(available), result);
+    }
+
+    @Test
     void testDeleteSuccess() {
         when(propertyRepository.findById(accommodation.getId())).thenReturn(Optional.of(accommodation));
         when(propertyRepository.save(accommodation)).thenReturn(accommodation);

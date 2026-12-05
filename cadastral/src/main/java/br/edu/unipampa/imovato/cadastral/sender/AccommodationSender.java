@@ -1,12 +1,10 @@
 package br.edu.unipampa.imovato.cadastral.sender;
 
-import br.edu.unipampa.imovato.cadastral.dto.AccommodationMessageDTO;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
-import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import br.edu.unipampa.imovato.cadastral.entities.Accommodation;
+import br.edu.unipampa.imovato.cadastral.outbox.OutboxService;
 
 @Component
 public class AccommodationSender {
@@ -14,16 +12,14 @@ public class AccommodationSender {
 	@Value("${crud.rabbitmq.exchanges.exchangeAccommodations}")
 	String exchange;
 
-	public RabbitTemplate rabbitTemplate;
+	private final OutboxService outboxService;
 
-	public AccommodationSender(RabbitTemplate rabbitTemplate) {
-		this.rabbitTemplate = rabbitTemplate;
+	public AccommodationSender(OutboxService outboxService) {
+		this.outboxService = outboxService;
 	}
 	
 	public void sendMessage(Accommodation accommodation) {
-		AccommodationMessageDTO dto = new AccommodationMessageDTO();
-		BeanUtils.copyProperties(accommodation, dto);
-		rabbitTemplate.convertAndSend(exchange, "", accommodation);
+		outboxService.enqueue("ACCOMMODATION_UPDATED", accommodation.getId(), accommodation, exchange, "");
 	}
 	
 }

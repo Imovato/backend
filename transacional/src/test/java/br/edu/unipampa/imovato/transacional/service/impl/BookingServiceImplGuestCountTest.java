@@ -1,6 +1,7 @@
 package br.edu.unipampa.imovato.transacional.service.impl;
 
 import br.edu.unipampa.imovato.transacional.entities.Booking;
+import br.edu.unipampa.imovato.transacional.config.security.SecurityUtil;
 import br.edu.unipampa.imovato.transacional.repository.BookingRepository;
 import br.edu.unipampa.imovato.transacional.repository.GuestBookingRepository;
 import br.edu.unipampa.imovato.transacional.service.UserService;
@@ -32,7 +33,11 @@ class BookingServiceImplGuestCountTest {
         when(bookingRepository.findById(15L)).thenReturn(Optional.of(booking));
         when(guestBookingRepository.countByReservation_Id(15L)).thenReturn(2L);
 
-        long count = service.getGuestCountByReservationId(15L);
+        long count;
+        try (var security = Mockito.mockStatic(SecurityUtil.class)) {
+            security.when(SecurityUtil::isAuthenticatedAdmin).thenReturn(true);
+            count = service.getGuestCountByReservationId(15L);
+        }
 
         assertThat(count).isEqualTo(2L);
     }

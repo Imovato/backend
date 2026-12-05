@@ -1,4 +1,21 @@
 services:
+  db-migrations:
+    image: flyway/flyway:11-alpine
+    command: -connectRetries=60 migrate
+    environment:
+      FLYWAY_URL: jdbc:postgresql://${POSTGRES_HOST}:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-transacional}
+      FLYWAY_USER: ${POSTGRES_USER}
+      FLYWAY_PASSWORD: ${POSTGRES_PASSWORD}
+      FLYWAY_SCHEMAS: public
+      FLYWAY_DEFAULT_SCHEMA: public
+      FLYWAY_LOCATIONS: filesystem:/flyway/sql
+      FLYWAY_BASELINE_ON_MIGRATE: "true"
+      FLYWAY_BASELINE_VERSION: "0"
+      FLYWAY_VALIDATE_ON_MIGRATE: "true"
+    volumes:
+      - ./db/migrations:/flyway/sql:ro
+    networks: [imovato]
+
   rabbitmq:
     image: rabbitmq:3.13-management-alpine
     restart: unless-stopped
@@ -59,6 +76,7 @@ services:
     depends_on:
       rabbitmq: {condition: service_healthy}
       discovery: {condition: service_healthy}
+      db-migrations: {condition: service_completed_successfully}
     networks: [imovato]
 
   transacional:
@@ -81,6 +99,7 @@ services:
     depends_on:
       rabbitmq: {condition: service_healthy}
       discovery: {condition: service_healthy}
+      db-migrations: {condition: service_completed_successfully}
       cadastral: {condition: service_started}
     networks: [imovato]
 

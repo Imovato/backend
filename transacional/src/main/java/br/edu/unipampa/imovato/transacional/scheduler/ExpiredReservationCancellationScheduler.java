@@ -9,6 +9,7 @@ import br.edu.unipampa.imovato.transacional.sender.AccommodationStatusSender;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -30,11 +31,13 @@ public class ExpiredReservationCancellationScheduler {
         this.accommodationStatusSender = accommodationStatusSender;
     }
 
-    @Scheduled
+    @Scheduled(fixedDelayString = "${booking.expiration-scan-delay-ms:60000}")
+    @Transactional
     public void cancelExpiredReservationsWithoutPayment() {
 
         LocalDateTime now = LocalDateTime.now();
-        List<Booking> expires = repository.findByStatusReservationAndExpiresDateBefore(StatusReservation.WAITING_PAYMENT, now);
+        List<Booking> expires = repository.findByStatusReservationAndExpiresDateLessThanEqual(
+                StatusReservation.WAITING_PAYMENT, now);
 
         for (Booking reservation : expires) {
             reservation.setStatusReservation(StatusReservation.CANCELED);

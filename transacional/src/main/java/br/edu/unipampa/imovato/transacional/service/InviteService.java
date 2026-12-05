@@ -7,5 +7,7 @@ import br.edu.unipampa.imovato.transacional.dto.InviteRespondResponseDto;
 public interface InviteService {
     InviteRespondResponseDto respondToInvite(Long inviteId, InviteRespondRequestDto request);
 
+    void cancelInvite(Long inviteId);
+
     java.util.List<InvitePendingResponseDto> listPendingInvites();
 }
