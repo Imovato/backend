@@ -361,11 +361,18 @@ public class BookingServiceImpl implements BookingService {
     @Override
     @Transactional
     public BookingDto payBooking(Long bookingId, String userId) throws Exception {
+        if (!SecurityUtil.isAuthenticatedAdmin()
+                && !SecurityUtil.getAuthenticatedUserId().equals(userId)) {
+            throw new BookingForbiddenException("Somente o próprio participante pode realizar este pagamento");
+        }
+
         Booking booking = getBookingById(bookingId);
 
-        if (booking.getStatusReservation() == StatusReservation.CANCELED
-                || booking.getStatusReservation() == StatusReservation.CONFIRMED) {
-            throw new Exception("Não é possível pagar uma reserva que está cancelada ou já confirmada.");
+        if (booking.getStatusReservation() != StatusReservation.WAITING_PAYMENT) {
+            throw new BookingConflictException("Não é possível pagar a reserva no estado atual");
+        }
+        if (booking.getExpiresDate() != null && booking.getExpiresDate().isBefore(LocalDateTime.now())) {
+            throw new BookingConflictException("O prazo de pagamento da reserva expirou");
         }
 
         Optional<User> user = userService.findById(userId);
@@ -389,8 +396,7 @@ public class BookingServiceImpl implements BookingService {
             throw new Exception("Usuário já efetuou o pagamento.");
         }
 
-        BigDecimal amount = calculateShareAmount(
-                booking.getAccommodation(), booking.getGuests().size());
+        BigDecimal amount = calculateShareAmount(booking);
         PaymentGateway.PaymentResult payment = paymentGateway.charge(
                 new PaymentGateway.PaymentRequest(String.valueOf(bookingId), userId, amount));
         if (payment.status() != PaymentStatus.APPROVED) {
@@ -465,8 +471,7 @@ public class BookingServiceImpl implements BookingService {
             bookingRepository.save(booking);
         }
 
-        int totalGuests = booking.getGuests() == null ? 0 : booking.getGuests().size();
-        BigDecimal shareAmount = calculateShareAmount(booking.getAccommodation(), totalGuests);
+        BigDecimal shareAmount = calculateShareAmount(booking);
 
         List<BookingInvite> existingInvites = bookingInviteRepository
                 .findByBooking_IdAndGuest_Id(bookingId, request.guestId());
@@ -512,8 +517,7 @@ public class BookingServiceImpl implements BookingService {
         }
 
         Booking booking = bookingRepository.findById(bookingId).orElseThrow();
-        BigDecimal shareAmount = calculateShareAmount(
-                booking.getAccommodation(), booking.getGuests().size());
+        BigDecimal shareAmount = calculateShareAmount(booking);
         Map<String, BookingInviteResponseDto> participants = new LinkedHashMap<>();
 
         for (GuestBooking participant : booking.getGuests()) {
@@ -584,12 +588,17 @@ public class BookingServiceImpl implements BookingService {
         return 0;
     }
 
-    private BigDecimal calculateShareAmount(Accommodation accommodation, int totalGuests) {
-        if (accommodation == null || accommodation.getPrice() == null || totalGuests <= 0) {
+    private BigDecimal calculateShareAmount(Booking booking) {
+        if (booking == null || booking.getAccommodation() == null
+                || booking.getAccommodation().getPrice() == null
+                || booking.getGuests() == null || booking.getGuests().isEmpty()) {
             return BigDecimal.ZERO;
         }
-        return BigDecimal.valueOf(accommodation.getPrice())
-                .divide(BigDecimal.valueOf(totalGuests), 2, RoundingMode.HALF_UP);
+        long rentalMonths = Math.max(1, java.time.temporal.ChronoUnit.MONTHS.between(
+                booking.getInitialDate(), booking.getEndDate()));
+        BigDecimal total = BigDecimal.valueOf(booking.getAccommodation().getPrice())
+                .multiply(BigDecimal.valueOf(rentalMonths));
+        return total.divide(BigDecimal.valueOf(booking.getGuests().size()), 2, RoundingMode.HALF_UP);
     }
 
     private List<GuestBooking> getOrCreateGuests(Booking booking) {
@@ -739,12 +748,19 @@ class InviteServiceImpl implements InviteService {
     }
 
     private BigDecimal resolveTotalAmount(Booking booking, AccommodationDetailsDto details) {
+        BigDecimal monthlyPrice = null;
         if (details != null && details.price() != null) {
-            return details.price();
+            monthlyPrice = details.price();
+        } else if (booking != null && booking.getAccommodation() != null
+                && booking.getAccommodation().getPrice() != null) {
+            monthlyPrice = BigDecimal.valueOf(booking.getAccommodation().getPrice());
         }
-        if (booking != null && booking.getAccommodation() != null && booking.getAccommodation().getPrice() != null) {
-            return BigDecimal.valueOf(booking.getAccommodation().getPrice());
+        if (monthlyPrice == null || booking == null || booking.getInitialDate() == null
+                || booking.getEndDate() == null) {
+            return BigDecimal.ZERO;
         }
-        return BigDecimal.ZERO;
+        long rentalMonths = Math.max(1, java.time.temporal.ChronoUnit.MONTHS.between(
+                booking.getInitialDate(), booking.getEndDate()));
+        return monthlyPrice.multiply(BigDecimal.valueOf(rentalMonths));
     }
 }

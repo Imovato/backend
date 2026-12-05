@@ -17,6 +17,9 @@ import br.edu.unipampa.imovato.transacional.exceptions.InviteConflictException;
 import br.edu.unipampa.imovato.transacional.exceptions.InviteForbiddenException;
 import br.edu.unipampa.imovato.transacional.repository.BookingInviteRepository;
 import br.edu.unipampa.imovato.transacional.repository.BookingRepository;
+import br.edu.unipampa.imovato.transacional.config.security.UserDetailsImpl;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import br.edu.unipampa.imovato.transacional.repository.UserRepository;
 import br.edu.unipampa.imovato.transacional.service.UserService;
 import br.edu.unipampa.imovato.transacional.service.payment.PaymentGateway;
@@ -346,7 +349,14 @@ class BookingServiceImplInviteTest {
                 new PaymentGateway.PaymentResult("txn-1", "mock", PaymentGateway.PaymentStatus.APPROVED));
         when(bookingRepository.save(any(Booking.class))).thenReturn(booking);
 
-        service.payBooking(10L, "guest-1");
+        var principal = UserDetailsImpl.build("guest-1", "ROLE_GUEST");
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities()));
+        try {
+            service.payBooking(10L, "guest-1");
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
 
         assertThat(ownerBooking.isPaid()).isFalse();
         assertThat(guestBooking.isPaid()).isTrue();
