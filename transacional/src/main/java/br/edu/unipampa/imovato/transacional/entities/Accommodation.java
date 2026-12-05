@@ -33,4 +33,6 @@ public class Accommodation implements Serializable {
 
     private long sourceVersion;
 
+    private long statusVersion;
+
 }
