@@ -1,0 +1,25 @@
+@startuml
+title Imovato - System Components
+skinparam componentStyle rectangle
+actor Client
+component Gateway
+component Discovery
+component Cadastral
+component Transacional
+queue RabbitMQ
+database "PostgreSQL\n(cadastral, transacional schemas)" as DB
+folder "Local upload storage" as Uploads
+Client --> Gateway : HTTP
+Gateway --> Discovery : service lookup
+Gateway --> Cadastral : routed HTTP
+Gateway --> Transacional : routed HTTP
+Cadastral --> Discovery : registration
+Transacional --> Discovery : registration
+Cadastral --> RabbitMQ : outbox events
+Transacional --> RabbitMQ : outbox events
+RabbitMQ --> Cadastral : status events
+RabbitMQ --> Transacional : user/accommodation events
+Cadastral --> DB : JPA / cadastral schema
+Transacional --> DB : JPA / transacional schema
+Cadastral --> Uploads : image files
+@enduml

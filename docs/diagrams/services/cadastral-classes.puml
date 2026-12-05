@@ -1,0 +1,46 @@
+@startuml
+title Cadastral - Implementation-level Classes
+package resources {
+  class AuthResource
+  class UserResource
+  class AccommodationResource
+  class ImageResource
+}
+package services {
+  interface UserService
+  interface AccommodationService
+  class UserServiceImpl
+  class AccommodationServiceImpl
+  class ImageService
+}
+package persistence {
+  class User
+  class Role
+  class Accommodation
+  interface UserRepository
+  interface RoleRepository
+  interface AccommodationRepository
+}
+package messaging {
+  class UserSender
+  class AccommodationSender
+  class AccommodationStatusReceiver
+  class OutboxService
+  class OutboxPublisher
+  class OutboxEvent
+}
+UserResource --> UserService
+AccommodationResource --> AccommodationService
+ImageResource --> ImageService
+UserServiceImpl ..|> UserService
+AccommodationServiceImpl ..|> AccommodationService
+UserServiceImpl --> UserRepository
+AccommodationServiceImpl --> AccommodationRepository
+UserServiceImpl --> UserSender
+AccommodationServiceImpl --> AccommodationSender
+UserSender --> OutboxService
+AccommodationSender --> OutboxService
+OutboxPublisher --> OutboxService
+AccommodationStatusReceiver --> AccommodationService
+User "*" -- "*" Role
+@enduml

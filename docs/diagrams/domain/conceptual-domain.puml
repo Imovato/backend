@@ -1,0 +1,19 @@
+@startuml
+title Imovato - Conceptual Domain Model
+class User
+class Role
+class Accommodation
+class Booking
+class Rent
+class GuestBooking
+class BookingInvite
+User "*" -- "*" Role : assigned roles
+User "1" -- "0..*" Accommodation : hosts
+User "1" -- "0..*" Booking : creates
+Accommodation "1" -- "0..*" Booking : is reserved in
+Booking "1" -- "0..1" Rent : results in
+Booking "1" -- "0..*" GuestBooking : has participants
+User "1" -- "0..*" GuestBooking : participates
+Booking "1" -- "0..*" BookingInvite : issues
+User "1" -- "0..*" BookingInvite : receives
+@enduml

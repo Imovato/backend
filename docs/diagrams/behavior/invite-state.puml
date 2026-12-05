@@ -1,0 +1,10 @@
+@startuml
+title Booking Invitation State Model
+[*] --> PENDING : create
+PENDING --> ACCEPTED : respond accept
+PENDING --> DECLINED : respond decline
+PENDING --> CANCELLED : cancel/remove
+ACCEPTED --> [*]
+DECLINED --> [*]
+CANCELLED --> [*]
+@enduml

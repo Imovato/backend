@@ -1,0 +1,25 @@
+@startuml
+title Imovato - Production-like Compose Deployment
+node "EC2 / container host" {
+  artifact Gateway : port 80
+  artifact Discovery
+  artifact Cadastral
+  artifact Transacional
+  queue RabbitMQ
+  folder "mounted data directory" as Data
+}
+database "External PostgreSQL / RDS reference" as DB
+artifact "Flyway migration job" as Flyway
+actor Client
+Client --> Gateway : HTTP :80
+Gateway --> Discovery
+Gateway --> Cadastral
+Gateway --> Transacional
+Flyway --> DB : migrations
+Cadastral --> DB : cadastral schema
+Transacional --> DB : transacional schema
+Cadastral --> RabbitMQ
+Transacional --> RabbitMQ
+Cadastral --> Data : uploads
+RabbitMQ --> Data : persistence
+@enduml

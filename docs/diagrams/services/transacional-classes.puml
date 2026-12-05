@@ -1,0 +1,57 @@
+@startuml
+title Transacional - Implementation-level Classes
+package resources {
+  class BookingResource
+  class InviteResource
+  class RentResource
+}
+package services {
+  interface BookingService
+  interface InviteService
+  interface RentService
+  class BookingServiceImpl
+  class InviteServiceImpl
+  class RentServiceImpl
+  class CancellationService
+  class RefundService
+  interface PaymentGateway
+  class MockPaymentGateway
+}
+package persistence {
+  class User
+  class Accommodation
+  class Booking
+  class GuestBooking
+  class BookingInvite
+  class Rent
+  interface BookingRepository
+  interface GuestBookingRepository
+  interface BookingInviteRepository
+}
+package integration {
+  class AccommodationClient
+  class AccommodationReceiver
+  class UserReceiver
+  class AccommodationStatusSender
+  class ExpiredReservationCancellationScheduler
+  class OutboxService
+}
+BookingResource --> BookingService
+BookingResource --> InviteService
+InviteResource --> InviteService
+RentResource --> RentService
+BookingServiceImpl ..|> BookingService
+InviteServiceImpl ..|> InviteService
+RentServiceImpl ..|> RentService
+BookingServiceImpl --> BookingRepository
+BookingServiceImpl --> CancellationService
+BookingServiceImpl --> PaymentGateway
+MockPaymentGateway ..|> PaymentGateway
+CancellationService --> RefundService
+AccommodationClient --> Accommodation
+AccommodationStatusSender --> OutboxService
+ExpiredReservationCancellationScheduler --> CancellationService
+Booking "1" -- "0..*" GuestBooking
+Booking "1" -- "0..*" BookingInvite
+Booking "1" -- "0..1" Rent
+@enduml

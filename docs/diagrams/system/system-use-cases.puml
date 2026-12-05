@@ -1,0 +1,33 @@
+@startuml
+left to right direction
+title Imovato - System Use Cases
+actor Guest
+actor Host
+actor Administrator
+actor "Unauthenticated client" as Public
+rectangle Imovato {
+  usecase "Authenticate" as UC1
+  usecase "Manage users" as UC2
+  usecase "Manage accommodations" as UC3
+  usecase "Search accommodations" as UC4
+  usecase "Create/manage booking" as UC5
+  usecase "Pay/check in" as UC6
+  usecase "Cancel booking" as UC7
+  usecase "Manage invitations" as UC8
+}
+Public --> UC1
+Public --> UC4
+Guest --> UC5
+Guest --> UC6
+Guest --> UC7
+Guest --> UC8
+Host --> UC3
+Host --> UC7
+Host --> UC8
+Administrator --> UC2
+Administrator --> UC3
+Administrator --> UC5
+Administrator --> UC6
+Administrator --> UC7
+Administrator --> UC8
+@enduml
