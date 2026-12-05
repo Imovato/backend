@@ -10,14 +10,12 @@ import br.edu.unipampa.imovato.transacional.exceptions.BookingConflictException;
 import br.edu.unipampa.imovato.transacional.exceptions.BookingForbiddenException;
 import br.edu.unipampa.imovato.transacional.repository.AccommodationRepository;
 import br.edu.unipampa.imovato.transacional.repository.BookingRepository;
-import br.edu.unipampa.imovato.transacional.service.payment.PaymentGateway;
 import br.edu.unipampa.imovato.transacional.sender.AccommodationStatusSender;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 
 @Service

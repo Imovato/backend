@@ -30,8 +30,8 @@ public class OutboxPublisher {
                 rabbitTemplate.convertAndSend(event.getExchangeName(), event.getRoutingKey(), payload,
                         correlation);
                 var confirmation = correlation.getFuture().get(10, TimeUnit.SECONDS);
-                if (!confirmation.isAck()) {
-                    throw new IllegalStateException(confirmation.getReason());
+                if (!confirmation.ack()) {
+                    throw new IllegalStateException(confirmation.reason());
                 }
                 outboxService.markSent(event.getId());
             } catch (Exception exception) {
