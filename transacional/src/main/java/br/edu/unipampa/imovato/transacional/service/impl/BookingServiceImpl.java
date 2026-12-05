@@ -22,6 +22,7 @@ import br.edu.unipampa.imovato.transacional.entities.BookingInvite;
 import br.edu.unipampa.imovato.transacional.enums.StatusAccommodation;
 import br.edu.unipampa.imovato.transacional.enums.StatusReservation;
 import br.edu.unipampa.imovato.transacional.enums.InviteStatus;
+import br.edu.unipampa.imovato.transacional.enums.UserStats;
 import br.edu.unipampa.imovato.transacional.exceptions.BusinessException;
 import br.edu.unipampa.imovato.transacional.exceptions.InviteBadRequestException;
 import br.edu.unipampa.imovato.transacional.exceptions.InviteNotFoundException;
@@ -54,6 +55,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -216,12 +218,18 @@ public class BookingServiceImpl implements BookingService {
     }
 
     @Override
+    @Transactional
     public Booking createBooking(BookingDto request, String ownerId) {
+        validateBookingRequest(request, ownerId);
         validateRentalTime(request);
         var accommodation = findAccommodation(request);
-        validateAccommodationCapacity(request, accommodation);
+        List<String> participantIds = new ArrayList<>(request.guestIds());
+        if (!participantIds.contains(ownerId)) {
+            participantIds.add(ownerId);
+        }
+        validateAccommodationCapacity(participantIds.size(), accommodation);
         verifyAccommodationStats(accommodation);
-        var guests = findGuests(request);
+        var guests = findGuests(participantIds);
 
         var guestsBooking = buildGuestsForBooking(guests);
         var booking = buildBooking(accommodation, request, guestsBooking);
@@ -246,7 +254,7 @@ public class BookingServiceImpl implements BookingService {
     }
 
     protected Accommodation findAccommodation(BookingDto request) {
-        Accommodation accommodation = accommodationRepository.findById(request.accommodationId())
+        Accommodation accommodation = accommodationRepository.findByIdForUpdate(request.accommodationId())
                 .orElseThrow(() -> new RuntimeException(ACCOMMODATION_NOT_FOUND));
 
         if (accommodation.getGuestCapacity() <= 0) {
@@ -284,8 +292,9 @@ public class BookingServiceImpl implements BookingService {
         return booking;
     }
 
-    protected List<User> findGuests(BookingDto request) {
-        return request.guestIds().stream().map(id -> userRepository.findById(id)
+    protected List<User> findGuests(List<String> guestIds) {
+        return guestIds.stream().map(id -> userRepository.findById(id)
+                .filter(user -> user.getStats() != UserStats.UNAVAILABLE)
                 .orElseThrow(() -> new RuntimeException(USER_NOT_FOUND))).toList();
     }
 
@@ -298,10 +307,26 @@ public class BookingServiceImpl implements BookingService {
         }).toList();
     }
 
-    protected void validateAccommodationCapacity(BookingDto request, Accommodation accommodation) {
-        if (request.guestIds().size() > accommodation.getGuestCapacity()) {
-            throw new RuntimeException(NUMBER_OF_GUESTS_MSG + request.guestIds().size() +
+    protected void validateAccommodationCapacity(int participantCount, Accommodation accommodation) {
+        if (participantCount > accommodation.getGuestCapacity()) {
+            throw new RuntimeException(NUMBER_OF_GUESTS_MSG + participantCount +
                     ACCOMMODATION_CAPACITY_MSG + accommodation.getGuestCapacity());
+        }
+    }
+
+    private void validateBookingRequest(BookingDto request, String ownerId) {
+        if (request == null || request.accommodationId() == null || request.accommodationId().isBlank()) {
+            throw new BusinessException("O imóvel da reserva é obrigatório");
+        }
+        if (ownerId == null || ownerId.isBlank()) {
+            throw new BusinessException("O responsável pela reserva é obrigatório");
+        }
+        if (request.guestIds() == null || request.guestIds().isEmpty()) {
+            throw new BusinessException("A reserva deve possuir ao menos um participante");
+        }
+        if (request.guestIds().stream().anyMatch(id -> id == null || id.isBlank())
+                || request.guestIds().size() != new HashSet<>(request.guestIds()).size()) {
+            throw new BusinessException("Os participantes da reserva devem ser válidos e únicos");
         }
     }
 
