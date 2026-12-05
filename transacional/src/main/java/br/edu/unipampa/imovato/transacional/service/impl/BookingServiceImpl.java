@@ -84,7 +84,6 @@ public class BookingServiceImpl implements BookingService {
     BookingInviteRepository bookingInviteRepository;
     GuestBookingRepository guestBookingRepository;
     private final PaymentGateway paymentGateway;
-    private final RefundService refundService;
     private final CancellationService cancellationService;
 
     @Autowired
@@ -109,7 +108,6 @@ public class BookingServiceImpl implements BookingService {
         this.bookingInviteRepository = bookingInviteRepository;
         this.guestBookingRepository = guestBookingRepository;
         this.paymentGateway = paymentGateway;
-        this.refundService = refundService;
         this.cancellationService = cancellationService;
     }
 
@@ -692,13 +690,6 @@ public class BookingServiceImpl implements BookingService {
         return total.divide(BigDecimal.valueOf(participantCount), 2, RoundingMode.HALF_UP);
     }
 
-    private List<GuestBooking> getOrCreateGuests(Booking booking) {
-        if (booking.getGuests() == null) {
-            booking.setGuests(new ArrayList<>());
-        }
-        return booking.getGuests();
-    }
-
     @Override
     public long getGuestCountByReservationId(Long reservationId) throws Exception {
         getBookingById(reservationId);
@@ -715,7 +706,6 @@ class InviteServiceImpl implements InviteService {
     private final AccommodationClient accommodationClient;
     private final BookingRepository bookingRepository;
 
-    @Autowired
     InviteServiceImpl(BookingInviteRepository bookingInviteRepository,
                       AccommodationClient accommodationClient,
                       BookingRepository bookingRepository) {
