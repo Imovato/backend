@@ -60,7 +60,9 @@ public class AccommodationServiceImpl implements AccommodationService {
 
 	@Override
 	public List<Accommodation> findAll() {
-		return propertyRepository.findAll();
+		return propertyRepository.findAll().stream()
+				.filter(accommodation -> accommodation.getStats() != AccommodationStats.UNAVAILABLE)
+				.toList();
 	}
 
 
