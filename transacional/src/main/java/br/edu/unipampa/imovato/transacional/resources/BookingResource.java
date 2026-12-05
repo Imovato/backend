@@ -18,6 +18,7 @@ import br.edu.unipampa.imovato.transacional.dto.GuestCountResponseDto;
 import br.edu.unipampa.imovato.transacional.dto.AdminBookingDetailDto;
 import br.edu.unipampa.imovato.transacional.dto.AdminBookingFilter;
 import br.edu.unipampa.imovato.transacional.dto.AdminBookingSummaryDto;
+import br.edu.unipampa.imovato.transacional.dto.BookingCancellationResponseDto;
 import br.edu.unipampa.imovato.transacional.enums.StatusReservation;
 import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.http.HttpStatus;
@@ -119,9 +120,10 @@ public class BookingResource {
     @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'GUEST', 'HOST')")
     @Operation(summary = "Cancela uma reserva existente")
     @PatchMapping("/{id}/cancel")
-    public ResponseEntity<BookingDto> cancelBookingById(@PathVariable Long id) throws Exception {
+    public ResponseEntity<BookingCancellationResponseDto> cancelBookingById(@PathVariable Long id) throws Exception {
         Booking booking = bookingService.cancelBooking(id);
-        return ResponseEntity.ok(BookingMapper.toDto(booking));
+        return ResponseEntity.ok(new BookingCancellationResponseDto(
+                booking.getId(), booking.getStatusReservation()));
     }
 
     @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'GUEST')")
@@ -137,7 +139,8 @@ public class BookingResource {
     @PostMapping("/forcar/cancelamento/{idReserva}")
     public ResponseEntity<String> forceCancellation(@PathVariable("idReserva") Long reservationId) throws Exception {
 		Booking booking = bookingService.cancelBooking(reservationId);
-		return ResponseEntity.ok("Reserva " + booking.getId() + " foi cancelada com sucesso.");
+		return ResponseEntity.ok("Booking " + booking.getId() + " cancellation status: "
+				+ booking.getStatusReservation());
     }
 
     @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'GUEST')")
