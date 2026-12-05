@@ -388,15 +388,23 @@ public class BookingServiceImpl implements BookingService {
             if (!participant.isPaid()) {
                 continue;
             }
+            if (participant.getRefundTransactionId() != null
+                    && !participant.getRefundTransactionId().isBlank()) {
+                continue;
+            }
             BigDecimal amount = participant.getPaymentAmount() == null
                     ? calculateShareAmount(booking)
                     : BigDecimal.valueOf(participant.getPaymentAmount());
+            String idempotencyKey = "booking-" + booking.getId()
+                    + "-guest-" + participant.getGuest().getId()
+                    + "-payment-" + participant.getPaymentTransactionId();
             PaymentGateway.RefundResult refund = paymentGateway.refund(
                     new PaymentGateway.RefundRequest(
                             participant.getPaymentTransactionId(),
                             String.valueOf(booking.getId()),
                             participant.getGuest().getId(),
-                            amount));
+                            amount,
+                            idempotencyKey));
             if (refund.status() != PaymentStatus.APPROVED) {
                 throw new BookingConflictException("Não foi possível reembolsar todos os participantes");
             }
