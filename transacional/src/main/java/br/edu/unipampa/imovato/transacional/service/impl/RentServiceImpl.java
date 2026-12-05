@@ -75,7 +75,7 @@ public class RentServiceImpl implements RentService {
     }
 
     protected Booking findBooking(Long idReservation) {
-        return bookingRepository.findById(idReservation)
+        return bookingRepository.findByIdForUpdate(idReservation)
                 .orElseThrow(() -> new RuntimeException(BOOKING_NOT_FOUND));
     }
 

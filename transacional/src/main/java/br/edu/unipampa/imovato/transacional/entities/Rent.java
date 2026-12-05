@@ -29,6 +29,7 @@ public class Rent implements Serializable {
     private Integer numUsers;
 
     @OneToOne
+    @JoinColumn(name = "reservation_id", nullable = false, unique = true)
     private Booking reservation;
 
     @DateTimeFormat(pattern = "yyyy-MM-dd")
