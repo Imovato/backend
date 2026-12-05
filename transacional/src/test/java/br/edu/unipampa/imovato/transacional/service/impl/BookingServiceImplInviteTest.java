@@ -173,6 +173,35 @@ class BookingServiceImplInviteTest {
 
         assertThat(response.inviteId()).isEqualTo("99");
         assertThat(response.status()).isEqualTo(InviteStatus.ACCEPTED);
+        assertThat(booking.getGuests()).hasSize(1);
+        assertThat(booking.getGuests().getFirst().getGuest()).isSameAs(guest);
+        assertThat(booking.getGuests().getFirst().isPaid()).isFalse();
+    }
+
+    @Test
+    void respondToInviteRejectsExpiredPendingInvite() {
+        BookingInviteRepository bookingInviteRepository = Mockito.mock(BookingInviteRepository.class);
+        InviteServiceImpl inviteService = new InviteServiceImpl(
+                bookingInviteRepository,
+                Mockito.mock(AccommodationClient.class),
+                Mockito.mock(BookingRepository.class));
+        BookingInvite invite = new BookingInvite();
+        invite.setId(98L);
+        invite.setStatus(InviteStatus.PENDING);
+        invite.setDeadline(LocalDateTime.now().minusMinutes(1));
+        User guest = new User();
+        guest.setId("guest-1");
+        invite.setGuest(guest);
+        when(bookingInviteRepository.findByIdForUpdate(98L)).thenReturn(Optional.of(invite));
+
+        assertThatThrownBy(() -> {
+            try (var security = Mockito.mockStatic(SecurityUtil.class)) {
+                security.when(SecurityUtil::getAuthenticatedUserId).thenReturn("guest-1");
+                security.when(SecurityUtil::isAuthenticatedAdmin).thenReturn(false);
+                inviteService.respondToInvite(98L, new InviteRespondRequestDto(InviteStatus.ACCEPTED));
+            }
+        }).isInstanceOf(InviteConflictException.class)
+                .hasMessage("O prazo deste convite expirou");
     }
 
     @Test
