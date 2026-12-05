@@ -36,7 +36,8 @@ public class ExpiredReservationCancellationScheduler {
     public void cancelExpiredReservationsWithoutPayment() {
 
         LocalDateTime now = LocalDateTime.now();
-        List<Booking> expires = repository.findByStatusReservationAndExpiresDateBefore(StatusReservation.WAITING_PAYMENT, now);
+        List<Booking> expires = repository.findByStatusReservationAndExpiresDateLessThanEqual(
+                StatusReservation.WAITING_PAYMENT, now);
 
         for (Booking reservation : expires) {
             reservation.setStatusReservation(StatusReservation.CANCELED);

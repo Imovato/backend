@@ -18,7 +18,9 @@ public interface BookingRepository extends JpaRepository<Booking, Long>, JpaSpec
     @Query("select b from Booking b where b.id = :id")
     java.util.Optional<Booking> findByIdForUpdate(@Param("id") Long id);
 
-    List<Booking> findByStatusReservationAndExpiresDateBefore(StatusReservation statusReservation, LocalDateTime now);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    List<Booking> findByStatusReservationAndExpiresDateLessThanEqual(
+            StatusReservation statusReservation, LocalDateTime now);
 
     List<Booking> findDistinctByGuests_Guest_IdAndStatusReservationNot(String userId, StatusReservation statusReservation);
 
