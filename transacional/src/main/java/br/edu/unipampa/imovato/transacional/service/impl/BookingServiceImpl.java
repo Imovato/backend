@@ -443,6 +443,18 @@ public class BookingServiceImpl implements BookingService {
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new InviteNotFoundException("Reserva não encontrada"));
 
+        if (!SecurityUtil.isAuthenticatedAdmin()
+                && !SecurityUtil.getAuthenticatedUserId().equals(booking.getOwnerId())) {
+            throw new InviteForbiddenException("Somente o responsável pela reserva pode enviar convites");
+        }
+        if (booking.getStatusReservation() != StatusReservation.WAITING_PAYMENT) {
+            throw new InviteConflictException("Convites só podem ser enviados para reservas aguardando pagamento");
+        }
+        if (booking.getGuests() != null && booking.getGuests().stream()
+                .anyMatch(guest -> guest.getGuest().getId().equals(request.guestId()))) {
+            throw new InviteConflictException("O usuário já participa desta reserva");
+        }
+
         AccommodationDetailsDto details = accommodationClient.getAccommodationById(booking.getAccommodation().getId());
         if (!isColiving(details)) {
             throw new InviteBadRequestException("Reservas compartilhadas só são permitidas em imóveis do tipo coliving");
@@ -460,17 +472,6 @@ public class BookingServiceImpl implements BookingService {
         User guest = userRepository.findById(request.guestId())
                 .orElseThrow(() -> new InviteBadRequestException(USER_NOT_FOUND));
 
-        if (!alreadyInBooking) {
-            GuestBooking guestBooking = new GuestBooking();
-            guestBooking.setGuest(guest);
-            guestBooking.setPaid(false);
-            guestBooking.setReservation(booking);
-
-            List<GuestBooking> guests = getOrCreateGuests(booking);
-            guests.add(guestBooking);
-            bookingRepository.save(booking);
-        }
-
         BigDecimal shareAmount = calculateShareAmount(booking);
 
         List<BookingInvite> existingInvites = bookingInviteRepository
@@ -478,6 +479,9 @@ public class BookingServiceImpl implements BookingService {
         BookingInvite invite = existingInvites == null || existingInvites.isEmpty()
                 ? new BookingInvite()
                 : existingInvites.get(existingInvites.size() - 1);
+        if (invite.getStatus() == InviteStatus.PENDING) {
+            throw new InviteConflictException("Já existe um convite pendente para este usuário");
+        }
         invite.setBooking(booking);
         invite.setGuest(guest);
         invite.setStatus(InviteStatus.PENDING);
@@ -594,7 +598,9 @@ public class BookingServiceImpl implements BookingService {
                 || booking.getGuests() == null || booking.getGuests().isEmpty()) {
             return BigDecimal.ZERO;
         }
-        long rentalMonths = Math.max(1, java.time.temporal.ChronoUnit.MONTHS.between(
+        long rentalMonths = booking.getInitialDate() == null || booking.getEndDate() == null
+                ? 1
+                : Math.max(1, java.time.temporal.ChronoUnit.MONTHS.between(
                 booking.getInitialDate(), booking.getEndDate()));
         BigDecimal total = BigDecimal.valueOf(booking.getAccommodation().getPrice())
                 .multiply(BigDecimal.valueOf(rentalMonths));
@@ -622,13 +628,22 @@ class InviteServiceImpl implements InviteService {
 
     private final BookingInviteRepository bookingInviteRepository;
     private final AccommodationClient accommodationClient;
+    private final BookingRepository bookingRepository;
 
     InviteServiceImpl(BookingInviteRepository bookingInviteRepository, AccommodationClient accommodationClient) {
+        this(bookingInviteRepository, accommodationClient, null);
+    }
+
+    InviteServiceImpl(BookingInviteRepository bookingInviteRepository,
+                      AccommodationClient accommodationClient,
+                      BookingRepository bookingRepository) {
         this.bookingInviteRepository = bookingInviteRepository;
         this.accommodationClient = accommodationClient;
+        this.bookingRepository = bookingRepository;
     }
 
     @Override
+    @Transactional
     public InviteRespondResponseDto respondToInvite(Long inviteId, InviteRespondRequestDto request) {
         BookingInvite invite = bookingInviteRepository.findById(inviteId)
                 .orElseThrow(() -> new InviteNotFoundException("Convite não encontrado"));
@@ -648,6 +663,31 @@ class InviteServiceImpl implements InviteService {
         InviteStatus action = request.action();
         if (action == null || action == InviteStatus.PENDING) {
             throw new InviteBadRequestException("Ação inválida para resposta do convite");
+        }
+
+        Booking booking = invite.getBooking();
+        if (action == InviteStatus.ACCEPTED) {
+            if (booking == null || booking.getStatusReservation() != StatusReservation.WAITING_PAYMENT) {
+                throw new InviteConflictException("A reserva não aceita mais novos participantes");
+            }
+            AccommodationDetailsDto details = accommodationClient.getAccommodationById(
+                    booking.getAccommodation().getId());
+            int capacity = resolveCapacity(booking.getAccommodation(), details);
+            List<GuestBooking> guests = booking.getGuests() == null
+                    ? new ArrayList<>() : booking.getGuests();
+            if (capacity > 0 && guests.size() >= capacity) {
+                throw new InviteConflictException("Número máximo de participantes atingido para este imóvel");
+            }
+            GuestBooking participant = new GuestBooking();
+            participant.setGuest(invite.getGuest());
+            participant.setReservation(booking);
+            participant.setPaid(false);
+            guests.add(participant);
+            booking.setGuests(guests);
+            if (bookingRepository == null) {
+                throw new IllegalStateException("Booking repository is required to accept an invite");
+            }
+            bookingRepository.save(booking);
         }
 
         invite.setStatus(action);
@@ -676,7 +716,8 @@ class InviteServiceImpl implements InviteService {
             throw new InviteConflictException("Somente convites pendentes podem ser cancelados");
         }
 
-        if (booking != null && booking.getGuests() != null && invite.getGuest() != null) {
+        if (invite.getStatus() == InviteStatus.ACCEPTED
+                && booking != null && booking.getGuests() != null && invite.getGuest() != null) {
             booking.getGuests().removeIf(
                     participant -> participant.getGuest() != null
                             && invite.getGuest().getId().equals(participant.getGuest().getId()));
@@ -722,6 +763,13 @@ class InviteServiceImpl implements InviteService {
                 invite.getDeadline(),
                 invite.getStatus()
         );
+    }
+
+    private int resolveCapacity(Accommodation accommodation, AccommodationDetailsDto details) {
+        if (details != null && details.maxOccupancy() != null && details.maxOccupancy() > 0) {
+            return details.maxOccupancy();
+        }
+        return accommodation == null ? 0 : accommodation.getGuestCapacity();
     }
 
     private String formatAddress(AccommodationDetailsDto details) {
