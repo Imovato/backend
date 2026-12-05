@@ -36,4 +36,6 @@ public class User implements Serializable {
     @Enumerated(EnumType.STRING)
     private UserStats stats;
 
+    private long sourceVersion;
+
 }
