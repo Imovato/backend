@@ -416,6 +416,7 @@ public class BookingServiceImpl implements BookingService {
     }
 
     @Override
+    @Transactional
     public Booking updateBooking(Booking request) throws Exception {
         if (request.getId() == null) {
             throw new IllegalArgumentException("O ID da reserva não pode ser nulo!");
@@ -424,15 +425,18 @@ public class BookingServiceImpl implements BookingService {
         Booking existingBooking = bookingRepository.findById(request.getId())
                 .orElseThrow(() -> new Exception("Reserva não encontrada com o id: " + request.getId()));
 
-        if (request.getGuests() != null) {
-            List<GuestBooking> existingGuests = getOrCreateGuests(existingBooking);
-            existingGuests.clear();
-            for (GuestBooking guestBooking : request.getGuests()) {
-                guestBooking.setReservation(existingBooking);
-                existingGuests.add(guestBooking);
-            }
+        if (!SecurityUtil.isAuthenticatedAdmin()
+                && !SecurityUtil.getAuthenticatedUserId().equals(existingBooking.getOwnerId())) {
+            throw new BookingForbiddenException("Somente o responsável pela reserva ou um administrador pode atualizá-la");
         }
-        existingBooking.setStatusReservation(request.getStatusReservation());
+
+        if (request.getGuests() != null) {
+            throw new BookingConflictException("Participantes só podem ser alterados através do fluxo de convites");
+        }
+        if (request.getStatusReservation() != null
+                && request.getStatusReservation() != existingBooking.getStatusReservation()) {
+            throw new BookingConflictException("O estado da reserva só pode ser alterado através das operações do ciclo de vida");
+        }
 
         return bookingRepository.save(existingBooking);
     }
