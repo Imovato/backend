@@ -7,6 +7,8 @@ import br.edu.unipampa.imovato.transacional.exceptions.InviteBadRequestException
 import br.edu.unipampa.imovato.transacional.exceptions.InviteNotFoundException;
 import br.edu.unipampa.imovato.transacional.exceptions.InviteConflictException;
 import br.edu.unipampa.imovato.transacional.exceptions.InviteForbiddenException;
+import br.edu.unipampa.imovato.transacional.exceptions.BookingConflictException;
+import br.edu.unipampa.imovato.transacional.exceptions.BookingForbiddenException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
@@ -69,6 +71,16 @@ public class RestExceptionHandler {
 
     @ExceptionHandler(InviteForbiddenException.class)
     public ResponseEntity<Map<String, String>> handleInviteForbiddenException(InviteForbiddenException exception) {
+        return new ResponseEntity<>(Map.of("message", exception.getMessage()), HttpStatus.FORBIDDEN);
+    }
+
+    @ExceptionHandler(BookingConflictException.class)
+    public ResponseEntity<Map<String, String>> handleBookingConflictException(BookingConflictException exception) {
+        return new ResponseEntity<>(Map.of("message", exception.getMessage()), HttpStatus.CONFLICT);
+    }
+
+    @ExceptionHandler(BookingForbiddenException.class)
+    public ResponseEntity<Map<String, String>> handleBookingForbiddenException(BookingForbiddenException exception) {
         return new ResponseEntity<>(Map.of("message", exception.getMessage()), HttpStatus.FORBIDDEN);
     }
 }
