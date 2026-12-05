@@ -21,7 +21,8 @@ public class AccommodationStatusSender {
     public void sendStatusUpdate(String accommodationId, StatusAccommodation status) {
         AccommodationStatusUpdateDto dto = new AccommodationStatusUpdateDto(
                 accommodationId,
-                status == StatusAccommodation.AVAILABLE
+                status == StatusAccommodation.AVAILABLE,
+                System.currentTimeMillis()
         );
         rabbitTemplate.convertAndSend(exchange, "", dto);
     }

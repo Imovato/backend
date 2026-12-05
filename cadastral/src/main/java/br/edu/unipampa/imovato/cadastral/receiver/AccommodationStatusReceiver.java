@@ -27,9 +27,15 @@ public class AccommodationStatusReceiver {
         }
 
         Accommodation accommodation = accommodationOptional.get();
+        long currentVersion = accommodation.getStatusVersion() == null
+                ? 0L : accommodation.getStatusVersion();
+        if (dto.version() <= currentVersion) {
+            return;
+        }
         accommodation.setStats(dto.available()
                 ? AccommodationStats.AVAILABLE
                 : AccommodationStats.UNAVAILABLE);
+        accommodation.setStatusVersion(dto.version());
         accommodationRepository.save(accommodation);
     }
 }

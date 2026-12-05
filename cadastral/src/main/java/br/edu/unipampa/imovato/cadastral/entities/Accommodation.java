@@ -61,6 +61,11 @@ public class Accommodation {
     @Column(length = 30)
     private AccommodationStats stats;
 
+    private Long statusVersion;
+
+    @Version
+    private Long version;
+
     @jakarta.persistence.PrePersist
     private void assignId() {
         if (id == null || id.isBlank()) {
