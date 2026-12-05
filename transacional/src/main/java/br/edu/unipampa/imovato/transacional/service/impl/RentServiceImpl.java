@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.time.LocalDate;
 
 @Service
 @RequiredArgsConstructor
@@ -34,6 +35,7 @@ public class RentServiceImpl implements RentService {
     public static final String GUEST_PAYMENT_MISSING = "Falta o pagamento do participante : ";
     public static final String CHECKIN_NOT_ALLOWED_FOR_NOT_PAYING = "Checkin não permitido, existem participantes da reserva que ainda não efetuaram o pagamento.";
     public static final String ACCOMMODATION_NOT_FOUND = "Accomodação não encontrada";
+    public static final String CHECKIN_OUTSIDE_RENTAL_PERIOD = "Check-in is only allowed during the rental period";
     private final RentRepository rentRepository;
     private final BookingRepository bookingRepository;
     private final AccommodationRepository accommodationRepository;
@@ -47,6 +49,11 @@ public class RentServiceImpl implements RentService {
         authorizeCheckin(booking);
         if (booking.getStatusReservation() != StatusReservation.CONFIRMED) {
             throw new BookingConflictException("Somente reservas confirmadas podem fazer check-in");
+        }
+        if (booking.getInitialDate() == null || booking.getEndDate() == null
+                || LocalDate.now().isBefore(booking.getInitialDate())
+                || LocalDate.now().isAfter(booking.getEndDate())) {
+            throw new BookingConflictException(CHECKIN_OUTSIDE_RENTAL_PERIOD);
         }
         if (rentRepository.existsByReservation_Id(idReservation)) {
             throw new BookingConflictException("O check-in desta reserva já foi realizado");
