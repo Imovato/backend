@@ -84,6 +84,7 @@ public class BookingServiceImpl implements BookingService {
     BookingInviteRepository bookingInviteRepository;
     GuestBookingRepository guestBookingRepository;
     private final PaymentGateway paymentGateway;
+    private final RefundService refundService;
 
     @Autowired
     public BookingServiceImpl(
@@ -95,7 +96,8 @@ public class BookingServiceImpl implements BookingService {
             AccommodationStatusSender accommodationStatusSender,
             BookingInviteRepository bookingInviteRepository,
             GuestBookingRepository guestBookingRepository,
-            PaymentGateway paymentGateway) {
+            PaymentGateway paymentGateway,
+            RefundService refundService) {
         this.accommodationRepository = accommodationRepository;
         this.userRepository = userRepository;
         this.bookingRepository = bookingRepository;
@@ -105,6 +107,22 @@ public class BookingServiceImpl implements BookingService {
         this.bookingInviteRepository = bookingInviteRepository;
         this.guestBookingRepository = guestBookingRepository;
         this.paymentGateway = paymentGateway;
+        this.refundService = refundService;
+    }
+
+    public BookingServiceImpl(
+            AccommodationRepository accommodationRepository,
+            UserRepository userRepository,
+            BookingRepository bookingRepository,
+            UserService userService,
+            AccommodationClient accommodationClient,
+            AccommodationStatusSender accommodationStatusSender,
+            BookingInviteRepository bookingInviteRepository,
+            GuestBookingRepository guestBookingRepository,
+            PaymentGateway paymentGateway) {
+        this(accommodationRepository, userRepository, bookingRepository, userService,
+                accommodationClient, accommodationStatusSender, bookingInviteRepository,
+                guestBookingRepository, paymentGateway, null);
     }
 
     public BookingServiceImpl(
@@ -119,7 +137,7 @@ public class BookingServiceImpl implements BookingService {
         this(accommodationRepository, userRepository, bookingRepository, userService,
                 accommodationClient, accommodationStatusSender, bookingInviteRepository,
                 guestBookingRepository, request -> new PaymentGateway.PaymentResult(
-                        "mock_" + java.util.UUID.randomUUID(), "mock", PaymentStatus.APPROVED));
+                        "mock_" + java.util.UUID.randomUUID(), "mock", PaymentStatus.APPROVED), null);
     }
 
     @Override
@@ -382,6 +400,9 @@ public class BookingServiceImpl implements BookingService {
     }
 
     private void refundPaidParticipants(Booking booking) {
+        if (refundService == null) {
+            throw new IllegalStateException("Refund service is not configured");
+        }
         if (booking.getGuests() == null) {
             return;
         }
@@ -396,23 +417,12 @@ public class BookingServiceImpl implements BookingService {
             BigDecimal amount = participant.getPaymentAmount() == null
                     ? calculateShareAmount(booking)
                     : BigDecimal.valueOf(participant.getPaymentAmount());
-            String idempotencyKey = "booking-" + booking.getId()
-                    + "-guest-" + participant.getGuest().getId()
-                    + "-payment-" + participant.getPaymentTransactionId();
-            PaymentGateway.RefundResult refund = paymentGateway.refund(
-                    new PaymentGateway.RefundRequest(
-                            participant.getPaymentTransactionId(),
-                            String.valueOf(booking.getId()),
-                            participant.getGuest().getId(),
-                            amount,
-                            idempotencyKey));
-            if (refund.status() != PaymentStatus.APPROVED) {
-                throw new BookingConflictException("Não foi possível reembolsar todos os participantes");
-            }
-            participant.setRefundDate(LocalDateTime.now());
-            participant.setRefundTransactionId(refund.transactionId());
-            participant.setRefundProvider(refund.provider());
-            participant.setRefundAmount(amount.doubleValue());
+            refundService.refundParticipant(
+                    participant.getId(),
+                    String.valueOf(booking.getId()),
+                    participant.getGuest().getId(),
+                    participant.getPaymentTransactionId(),
+                    amount);
         }
     }
 
@@ -941,5 +951,13 @@ class InviteServiceImpl implements InviteService {
         long rentalMonths = Math.max(1, java.time.temporal.ChronoUnit.MONTHS.between(
                 booking.getInitialDate(), booking.getEndDate()));
         return monthlyPrice.multiply(BigDecimal.valueOf(rentalMonths));
+    }
+
+    private BigDecimal calculateShareAmount(Booking booking, int participantCount) {
+        if (participantCount <= 0) {
+            return BigDecimal.ZERO;
+        }
+        return resolveTotalAmount(booking, null)
+                .divide(BigDecimal.valueOf(participantCount), 2, java.math.RoundingMode.HALF_UP);
     }
 }
