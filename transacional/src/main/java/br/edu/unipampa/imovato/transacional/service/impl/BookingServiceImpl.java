@@ -484,7 +484,9 @@ public class BookingServiceImpl implements BookingService {
 
         BigDecimal amount = calculateShareAmount(booking);
         PaymentGateway.PaymentResult payment = paymentGateway.charge(
-                new PaymentGateway.PaymentRequest(String.valueOf(bookingId), userId, amount));
+                new PaymentGateway.PaymentRequest(
+                        String.valueOf(bookingId), userId, amount,
+                        "booking-" + bookingId + "-guest-" + userId));
         if (payment.status() != PaymentStatus.APPROVED) {
             throw new Exception("Pagamento recusado pelo provedor.");
         }
