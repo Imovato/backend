@@ -849,7 +849,11 @@ class InviteServiceImpl implements InviteService {
         if (invites == null || invites.isEmpty()) {
             return Collections.emptyList();
         }
-        return invites.stream().map(this::toPendingResponse).toList();
+        LocalDateTime now = LocalDateTime.now();
+        return invites.stream()
+                .filter(invite -> invite.getDeadline() == null || invite.getDeadline().isAfter(now))
+                .map(this::toPendingResponse)
+                .toList();
     }
 
     private InvitePendingResponseDto toPendingResponse(BookingInvite invite) {
