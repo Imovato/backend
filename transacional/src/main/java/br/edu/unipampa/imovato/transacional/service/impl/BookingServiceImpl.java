@@ -26,6 +26,7 @@ import br.edu.unipampa.imovato.transacional.exceptions.BusinessException;
 import br.edu.unipampa.imovato.transacional.exceptions.InviteBadRequestException;
 import br.edu.unipampa.imovato.transacional.exceptions.InviteNotFoundException;
 import br.edu.unipampa.imovato.transacional.exceptions.InviteConflictException;
+import br.edu.unipampa.imovato.transacional.exceptions.InviteForbiddenException;
 import br.edu.unipampa.imovato.transacional.mapper.BookingMapper;
 import br.edu.unipampa.imovato.transacional.repository.AccommodationRepository;
 import br.edu.unipampa.imovato.transacional.repository.BookingRepository;
@@ -610,6 +611,14 @@ class InviteServiceImpl implements InviteService {
         BookingInvite invite = bookingInviteRepository.findById(inviteId)
                 .orElseThrow(() -> new InviteNotFoundException("Convite não encontrado"));
 
+        String authenticatedUserId = SecurityUtil.getAuthenticatedUserId();
+        boolean isAdmin = SecurityUtil.isAuthenticatedAdmin();
+        boolean isInvitedGuest = invite.getGuest() != null
+                && authenticatedUserId.equals(invite.getGuest().getId());
+        if (!isAdmin && !isInvitedGuest) {
+            throw new InviteForbiddenException("Somente o convidado pode responder a este convite");
+        }
+
         if (invite.getStatus() != null && invite.getStatus() != InviteStatus.PENDING) {
             throw new InviteConflictException("Este convite já foi respondido");
         }
@@ -623,6 +632,34 @@ class InviteServiceImpl implements InviteService {
         BookingInvite savedInvite = bookingInviteRepository.save(invite);
 
         return new InviteRespondResponseDto(String.valueOf(savedInvite.getId()), savedInvite.getStatus());
+    }
+
+    @Override
+    @Transactional
+    public void cancelInvite(Long inviteId) {
+        BookingInvite invite = bookingInviteRepository.findById(inviteId)
+                .orElseThrow(() -> new InviteNotFoundException("Convite não encontrado"));
+
+        Booking booking = invite.getBooking();
+        String authenticatedUserId = SecurityUtil.getAuthenticatedUserId();
+        boolean isAdmin = SecurityUtil.isAuthenticatedAdmin();
+        boolean isOwner = booking != null && authenticatedUserId.equals(booking.getOwnerId());
+        boolean isInvitedGuest = invite.getGuest() != null
+                && authenticatedUserId.equals(invite.getGuest().getId());
+
+        if (!isAdmin && !isOwner && !isInvitedGuest) {
+            throw new InviteForbiddenException("Você não pode alterar este convite");
+        }
+        if (!isAdmin && isOwner && invite.getStatus() != InviteStatus.PENDING) {
+            throw new InviteConflictException("Somente convites pendentes podem ser cancelados");
+        }
+
+        if (booking != null && booking.getGuests() != null && invite.getGuest() != null) {
+            booking.getGuests().removeIf(
+                    participant -> participant.getGuest() != null
+                            && invite.getGuest().getId().equals(participant.getGuest().getId()));
+        }
+        bookingInviteRepository.delete(invite);
     }
 
     @Override
