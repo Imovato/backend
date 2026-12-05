@@ -283,6 +283,10 @@ public class BookingServiceImpl implements BookingService {
             }
         }
 
+        if (accommodation.getGuestCapacity() <= 0) {
+            throw new BusinessException("Accommodation capacity is unavailable");
+        }
+
         return accommodation;
     }
 
@@ -561,6 +565,9 @@ public class BookingServiceImpl implements BookingService {
         }
 
         int capacity = resolveCapacity(booking.getAccommodation(), details);
+        if (capacity <= 0) {
+            throw new InviteBadRequestException("Accommodation capacity is unavailable");
+        }
         int currentGuests = booking.getGuests() == null ? 0 : booking.getGuests().size();
         boolean alreadyInBooking = booking.getGuests() != null
                 && booking.getGuests().stream().anyMatch(guest -> guest.getGuest().getId().equals(request.guestId()));
@@ -790,6 +797,9 @@ class InviteServiceImpl implements InviteService {
             AccommodationDetailsDto details = accommodationClient.getAccommodationById(
                     booking.getAccommodation().getId());
             int capacity = resolveCapacity(booking.getAccommodation(), details);
+            if (capacity <= 0) {
+                throw new InviteConflictException("Accommodation capacity is unavailable");
+            }
             List<GuestBooking> guests = booking.getGuests() == null
                     ? new ArrayList<>() : booking.getGuests();
             if (capacity > 0 && guests.size() >= capacity) {
