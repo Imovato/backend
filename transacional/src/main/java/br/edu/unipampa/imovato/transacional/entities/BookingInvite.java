@@ -15,6 +15,7 @@ import java.time.LocalDateTime;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@Table(uniqueConstraints = @UniqueConstraint(name = "uk_booking_invite_booking_guest", columnNames = {"booking_id", "guest_id"}))
 public class BookingInvite {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
