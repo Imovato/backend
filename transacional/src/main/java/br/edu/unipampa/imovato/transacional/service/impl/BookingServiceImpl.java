@@ -293,7 +293,7 @@ public class BookingServiceImpl implements BookingService {
 
     protected List<User> findGuests(List<String> guestIds) {
         return guestIds.stream().map(id -> userRepository.findById(id)
-                .filter(user -> user.getStats() != UserStats.UNAVAILABLE)
+                .filter(user -> user.getStats() == UserStats.AVAILABLE)
                 .orElseThrow(() -> new RuntimeException(USER_NOT_FOUND))).toList();
     }
 
@@ -449,7 +449,9 @@ public class BookingServiceImpl implements BookingService {
             throw new BookingForbiddenException("Somente o próprio participante pode realizar este pagamento");
         }
 
-        Booking booking = getBookingById(bookingId);
+        Booking booking = bookingRepository.findByIdForUpdate(bookingId)
+                .orElseThrow(() -> new Exception(BOOKING_NOT_FOUND_MSG + bookingId));
+        authorizeBookingAccess(booking);
 
         if (booking.getStatusReservation() != StatusReservation.WAITING_PAYMENT) {
             throw new BookingConflictException("Não é possível pagar a reserva no estado atual");
@@ -459,7 +461,7 @@ public class BookingServiceImpl implements BookingService {
         }
 
         Optional<User> user = userService.findById(userId);
-        if (user.isEmpty()) {
+        if (user.isEmpty() || user.get().getStats() != UserStats.AVAILABLE) {
             throw new Exception("Usuário não encontrado.");
         }
 
