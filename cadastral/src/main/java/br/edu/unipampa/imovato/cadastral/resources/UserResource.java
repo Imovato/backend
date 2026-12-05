@@ -104,7 +104,7 @@ public class UserResource {
 		if (user.isEmpty()) {
 			return ResponseEntity.status(HttpStatus.NOT_FOUND).body(USER_NOT_FOUND_BY_EMAIL);
 		}
-//		userService.isOwnerOrAdmin(user);
+		userService.isOwnerOrAdmin(user);
 		return new ResponseEntity<>(user.map(this::toResponse), HttpStatus.OK);
 	}
 
