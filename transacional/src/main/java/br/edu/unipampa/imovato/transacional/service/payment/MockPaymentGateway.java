@@ -14,4 +14,13 @@ public class MockPaymentGateway implements PaymentGateway {
                 PaymentStatus.APPROVED
         );
     }
+
+    @Override
+    public RefundResult refund(RefundRequest request) {
+        return new RefundResult(
+                "mock_refund_" + UUID.randomUUID(),
+                "mock",
+                PaymentStatus.APPROVED
+        );
+    }
 }

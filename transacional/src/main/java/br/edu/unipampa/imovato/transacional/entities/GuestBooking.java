@@ -29,5 +29,10 @@ public class GuestBooking {
     private LocalDateTime paymentDate;
     private String paymentTransactionId;
     private String paymentProvider;
+    private Double paymentAmount;
+    private LocalDateTime refundDate;
+    private String refundTransactionId;
+    private String refundProvider;
+    private Double refundAmount;
 
 }

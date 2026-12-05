@@ -365,6 +365,10 @@ public class BookingServiceImpl implements BookingService {
             throw new BookingConflictException("A reserva não pode ser cancelada no estado atual");
         }
 
+        if (booking.getStatusReservation() == StatusReservation.CONFIRMED) {
+            refundPaidParticipants(booking);
+        }
+
         booking.setStatusReservation(StatusReservation.CANCELED);
         Booking savedBooking = bookingRepository.save(booking);
         Accommodation accommodation = savedBooking.getAccommodation();
@@ -375,6 +379,33 @@ public class BookingServiceImpl implements BookingService {
                 StatusAccommodation.AVAILABLE
         );
         return savedBooking;
+    }
+
+    private void refundPaidParticipants(Booking booking) {
+        if (booking.getGuests() == null) {
+            return;
+        }
+        for (GuestBooking participant : booking.getGuests()) {
+            if (!participant.isPaid()) {
+                continue;
+            }
+            BigDecimal amount = participant.getPaymentAmount() == null
+                    ? calculateShareAmount(booking)
+                    : BigDecimal.valueOf(participant.getPaymentAmount());
+            PaymentGateway.RefundResult refund = paymentGateway.refund(
+                    new PaymentGateway.RefundRequest(
+                            participant.getPaymentTransactionId(),
+                            String.valueOf(booking.getId()),
+                            participant.getGuest().getId(),
+                            amount));
+            if (refund.status() != PaymentStatus.APPROVED) {
+                throw new BookingConflictException("Não foi possível reembolsar todos os participantes");
+            }
+            participant.setRefundDate(LocalDateTime.now());
+            participant.setRefundTransactionId(refund.transactionId());
+            participant.setRefundProvider(refund.provider());
+            participant.setRefundAmount(amount.doubleValue());
+        }
     }
 
     @Override
@@ -448,6 +479,7 @@ public class BookingServiceImpl implements BookingService {
         guestBooking.setPaymentDate(LocalDateTime.now());
         guestBooking.setPaymentTransactionId(payment.transactionId());
         guestBooking.setPaymentProvider(payment.provider());
+        guestBooking.setPaymentAmount(amount.doubleValue());
 
         boolean allGuestsPaid = booking.getGuests().stream().allMatch(GuestBooking::isPaid);
         if (booking.getGuests().size() == 1 || allGuestsPaid) {
