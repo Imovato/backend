@@ -1,10 +1,10 @@
 package br.edu.unipampa.imovato.cadastral.sender;
 
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import br.edu.unipampa.imovato.cadastral.entities.User;
+import br.edu.unipampa.imovato.cadastral.outbox.OutboxService;
 
 @Component
 public class UserSender {
@@ -12,14 +12,14 @@ public class UserSender {
 	@Value("${crud.rabbitmq.exchanges.exchangeUsers}")
 	String exchange;
 
-	public RabbitTemplate rabbitTemplate;
+	private final OutboxService outboxService;
 
-	public UserSender(RabbitTemplate rabbitTemplate) {
-		this.rabbitTemplate = rabbitTemplate;
+	public UserSender(OutboxService outboxService) {
+		this.outboxService = outboxService;
 	}
 
 	public void sendMessage(User user) {
-		rabbitTemplate.convertAndSend(exchange, "", user);
+		outboxService.enqueue("USER_UPDATED", user.getId(), user, exchange, "");
 	}
 
 }
