@@ -569,7 +569,9 @@ public class BookingServiceImpl implements BookingService {
         BookingInvite invite = existingInvites == null || existingInvites.isEmpty()
                 ? new BookingInvite()
                 : existingInvites.get(existingInvites.size() - 1);
-        if (invite.getStatus() == InviteStatus.PENDING) {
+        boolean pendingAndActive = invite.getStatus() == InviteStatus.PENDING
+                && (invite.getDeadline() == null || invite.getDeadline().isAfter(LocalDateTime.now()));
+        if (pendingAndActive) {
             throw new InviteConflictException("Já existe um convite pendente para este usuário");
         }
         invite.setBooking(booking);
@@ -764,6 +766,9 @@ class InviteServiceImpl implements InviteService {
 
         Booking booking = invite.getBooking();
         if (action == InviteStatus.ACCEPTED) {
+            if (invite.getGuest() == null || invite.getGuest().getStats() != UserStats.AVAILABLE) {
+                throw new InviteConflictException("O usuário convidado está desativado");
+            }
             if (booking == null || bookingRepository == null) {
                 throw new InviteConflictException("A reserva deste convite não está disponível");
             }
