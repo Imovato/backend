@@ -23,6 +23,9 @@ public class AccommodationReceiver {
 	public void receive(@Payload AccommodationDto dto) {
 		Accommodation accommodation = accommodationRepository.findById(dto.id())
 				.orElseGet(Accommodation::new);
+		if (accommodation.getSourceVersion() > dto.version()) {
+			return;
+		}
 		accommodation.setId(dto.id());
 		accommodation.setPrice(dto.price());
 		if (accommodation.getStatus() == null
@@ -31,6 +34,7 @@ public class AccommodationReceiver {
 			accommodation.setStatus(dto.stats());
 		}
 		accommodation.setGuestCapacity(dto.maxOccupancy());
+		accommodation.setSourceVersion(dto.version());
 		accommodationRepository.save(accommodation);
 	}
 }
