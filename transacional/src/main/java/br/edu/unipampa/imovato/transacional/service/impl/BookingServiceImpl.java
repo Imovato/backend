@@ -353,7 +353,8 @@ public class BookingServiceImpl implements BookingService {
     @Override
     @Transactional
     public Booking cancelBooking(Long id) throws Exception {
-        Booking booking = getBookingById(id);
+        Booking booking = bookingRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new Exception(BOOKING_NOT_FOUND_MSG + id));
 
         if (!SecurityUtil.isAuthenticatedAdmin()
                 && !SecurityUtil.getAuthenticatedUserId().equals(booking.getOwnerId())) {
@@ -812,6 +813,11 @@ class InviteServiceImpl implements InviteService {
                 .orElseThrow(() -> new InviteNotFoundException("Convite não encontrado"));
 
         Booking booking = invite.getBooking();
+        if (booking != null) {
+            booking = bookingRepository.findByIdForUpdate(booking.getId())
+                    .orElseThrow(() -> new InviteConflictException("A reserva associada não foi encontrada"));
+            invite.setBooking(booking);
+        }
         String authenticatedUserId = SecurityUtil.getAuthenticatedUserId();
         boolean isAdmin = SecurityUtil.isAuthenticatedAdmin();
         boolean isOwner = booking != null && authenticatedUserId.equals(booking.getOwnerId());
