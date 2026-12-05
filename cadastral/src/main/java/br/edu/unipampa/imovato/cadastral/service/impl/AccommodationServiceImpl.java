@@ -82,6 +82,7 @@ public class AccommodationServiceImpl implements AccommodationService {
 				.orElseThrow(() -> new EntityNotFoundException("Property not found with id: " + id));
 		// Atualiza o status para INATIVO
 		property.setStats(AccommodationStats.UNAVAILABLE);
+		property.setAdministrativelyUnavailable(true);
 
 		// Salva novamente no banco de dados
 		Accommodation updatedProperty = propertyRepository.save(property);

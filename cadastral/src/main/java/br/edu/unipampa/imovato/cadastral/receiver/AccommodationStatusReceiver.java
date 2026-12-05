@@ -27,6 +27,9 @@ public class AccommodationStatusReceiver {
         }
 
         Accommodation accommodation = accommodationOptional.get();
+        if (accommodation.isAdministrativelyUnavailable() && dto.available()) {
+            return;
+        }
         long currentVersion = accommodation.getStatusVersion() == null
                 ? 0L : accommodation.getStatusVersion();
         if (dto.version() <= currentVersion) {
