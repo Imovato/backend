@@ -560,7 +560,7 @@ public class BookingServiceImpl implements BookingService {
             throw new InviteBadRequestException("O usuário convidado está desativado");
         }
 
-        BigDecimal shareAmount = calculateShareAmount(booking);
+        BigDecimal shareAmount = calculateShareAmount(booking, currentGuests + 1);
 
         List<BookingInvite> existingInvites = bookingInviteRepository
                 .findByBooking_IdAndGuest_Id(bookingId, request.guestId());
@@ -623,8 +623,7 @@ public class BookingServiceImpl implements BookingService {
                     guest.getName(),
                     guest.getEmail(),
                     invite == null ? InviteStatus.ACCEPTED : invite.getStatus(),
-                    invite != null && invite.getShareAmount() != null
-                            ? invite.getShareAmount() : shareAmount,
+                    shareAmount,
                     invite == null ? null : invite.getDeadline(),
                     participant.isPaid(),
                     owner
@@ -680,9 +679,15 @@ public class BookingServiceImpl implements BookingService {
     }
 
     private BigDecimal calculateShareAmount(Booking booking) {
+        int participantCount = booking == null || booking.getGuests() == null
+                ? 0 : booking.getGuests().size();
+        return calculateShareAmount(booking, participantCount);
+    }
+
+    private BigDecimal calculateShareAmount(Booking booking, int participantCount) {
         if (booking == null || booking.getAccommodation() == null
                 || booking.getAccommodation().getPrice() == null
-                || booking.getGuests() == null || booking.getGuests().isEmpty()) {
+                || participantCount <= 0) {
             return BigDecimal.ZERO;
         }
         long rentalMonths = booking.getInitialDate() == null || booking.getEndDate() == null
@@ -691,7 +696,7 @@ public class BookingServiceImpl implements BookingService {
                 booking.getInitialDate(), booking.getEndDate()));
         BigDecimal total = BigDecimal.valueOf(booking.getAccommodation().getPrice())
                 .multiply(BigDecimal.valueOf(rentalMonths));
-        return total.divide(BigDecimal.valueOf(booking.getGuests().size()), 2, RoundingMode.HALF_UP);
+        return total.divide(BigDecimal.valueOf(participantCount), 2, RoundingMode.HALF_UP);
     }
 
     private List<GuestBooking> getOrCreateGuests(Booking booking) {
@@ -779,6 +784,10 @@ class InviteServiceImpl implements InviteService {
             participant.setPaid(false);
             guests.add(participant);
             booking.setGuests(guests);
+            BigDecimal shareAmount = calculateShareAmount(booking, guests.size());
+            bookingInviteRepository.findByBooking_Id(booking.getId()).stream()
+                    .filter(existingInvite -> existingInvite.getStatus() == InviteStatus.PENDING)
+                    .forEach(existingInvite -> existingInvite.setShareAmount(shareAmount));
             bookingRepository.save(booking);
             invite.setBooking(booking);
         }
