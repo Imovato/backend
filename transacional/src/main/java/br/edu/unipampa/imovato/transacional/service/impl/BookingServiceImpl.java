@@ -511,8 +511,9 @@ public class BookingServiceImpl implements BookingService {
     }
 
     @Override
+    @Transactional
     public BookingInviteResponseDto createBookingInvite(Long bookingId, BookingInviteRequestDto request) throws Exception {
-        Booking booking = bookingRepository.findById(bookingId)
+        Booking booking = bookingRepository.findByIdForUpdate(bookingId)
                 .orElseThrow(() -> new InviteNotFoundException("Reserva não encontrada"));
 
         if (!SecurityUtil.isAuthenticatedAdmin()
@@ -543,6 +544,9 @@ public class BookingServiceImpl implements BookingService {
 
         User guest = userRepository.findById(request.guestId())
                 .orElseThrow(() -> new InviteBadRequestException(USER_NOT_FOUND));
+        if (guest.getStats() == UserStats.UNAVAILABLE) {
+            throw new InviteBadRequestException("O usuário convidado está desativado");
+        }
 
         BigDecimal shareAmount = calculateShareAmount(booking);
 
@@ -730,6 +734,9 @@ class InviteServiceImpl implements InviteService {
         if (invite.getStatus() != null && invite.getStatus() != InviteStatus.PENDING) {
             throw new InviteConflictException("Este convite já foi respondido");
         }
+        if (invite.getDeadline() != null && !invite.getDeadline().isAfter(LocalDateTime.now())) {
+            throw new InviteConflictException("O prazo deste convite expirou");
+        }
 
         InviteStatus action = request.action();
         if (action == null || action == InviteStatus.PENDING) {
@@ -738,6 +745,11 @@ class InviteServiceImpl implements InviteService {
 
         Booking booking = invite.getBooking();
         if (action == InviteStatus.ACCEPTED) {
+            if (booking == null || bookingRepository == null) {
+                throw new InviteConflictException("A reserva deste convite não está disponível");
+            }
+            booking = bookingRepository.findByIdForUpdate(booking.getId())
+                    .orElseThrow(() -> new InviteNotFoundException("Reserva não encontrada"));
             if (booking == null || booking.getStatusReservation() != StatusReservation.WAITING_PAYMENT) {
                 throw new InviteConflictException("A reserva não aceita mais novos participantes");
             }
@@ -755,10 +767,8 @@ class InviteServiceImpl implements InviteService {
             participant.setPaid(false);
             guests.add(participant);
             booking.setGuests(guests);
-            if (bookingRepository == null) {
-                throw new IllegalStateException("Booking repository is required to accept an invite");
-            }
             bookingRepository.save(booking);
+            invite.setBooking(booking);
         }
 
         invite.setStatus(action);
@@ -785,6 +795,19 @@ class InviteServiceImpl implements InviteService {
         }
         if (!isAdmin && isOwner && invite.getStatus() != InviteStatus.PENDING) {
             throw new InviteConflictException("Somente convites pendentes podem ser cancelados");
+        }
+
+        if (invite.getStatus() == InviteStatus.ACCEPTED) {
+            if (booking == null || booking.getStatusReservation() != StatusReservation.WAITING_PAYMENT) {
+                throw new InviteConflictException("Participantes não podem ser removidos após a confirmação da reserva");
+            }
+            if (booking.getGuests() != null && booking.getGuests().stream()
+                    .anyMatch(participant -> participant.getGuest() != null
+                            && invite.getGuest() != null
+                            && invite.getGuest().getId().equals(participant.getGuest().getId())
+                            && participant.isPaid())) {
+                throw new InviteConflictException("Um participante que já pagou não pode ser removido");
+            }
         }
 
         if (invite.getStatus() == InviteStatus.ACCEPTED
