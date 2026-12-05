@@ -6,10 +6,13 @@ import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import java.util.concurrent.atomic.AtomicLong;
+
 @Component
 public class AccommodationStatusSender {
 
     private final RabbitTemplate rabbitTemplate;
+    private final AtomicLong version = new AtomicLong(System.currentTimeMillis());
 
     @Value("${crud.rabbitmq.exchanges.exchangeAccommodationStatus}")
     private String exchange;
@@ -22,7 +25,7 @@ public class AccommodationStatusSender {
         AccommodationStatusUpdateDto dto = new AccommodationStatusUpdateDto(
                 accommodationId,
                 status == StatusAccommodation.AVAILABLE,
-                System.currentTimeMillis()
+                version.incrementAndGet()
         );
         rabbitTemplate.convertAndSend(exchange, "", dto);
     }
