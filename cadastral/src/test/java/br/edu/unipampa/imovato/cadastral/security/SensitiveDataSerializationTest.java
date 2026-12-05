@@ -34,7 +34,8 @@ class SensitiveDataSerializationTest {
 				"username",
 				PASSWORD_HASH,
 				"user@example.com",
-				List.of());
+				List.of(),
+				true);
 
 		assertFalse(userDetails.toString().contains(PASSWORD_HASH));
 	}
